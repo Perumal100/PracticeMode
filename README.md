@@ -839,3 +839,9 @@ Staff passwords are stored as bcrypt hashes, and session cookies are HttpOnly. S
 - [docs/sprint-03-integration.md](docs/sprint-03-integration.md): how the Sprint 3 branches were integrated
 - [docs/sprint-02-reviewer-workflow.md](docs/sprint-02-reviewer-workflow.md): reviewer lifecycle
 - `docs/SE Sprint 1 (1).docx`, `docs/Sprint 2_ Design Document (1).docx`: requirements and design
+
+---
+
+## Portfolio
+
+Explore related AI engineering, data, and analytics work in [Perumal Marimuthu's portfolio](https://perumal100.github.io/Portfolio/).
