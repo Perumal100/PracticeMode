@@ -91,3 +91,18 @@ test('a signed-out reviewer is told to sign in and nothing is reported as sent',
   expect(response.success).toBe(false);
   expect(response.error).toContain(`Sign in to PracticeMode at ${serverUrl} as a Form Reviewer`);
 });
+
+test('captures the local practice-submission fixture without submitting the source form', async () => {
+  respond = () => [201, { id: 'f3b7c1de-0000-4000-8000-000000000003', status: 'AWAITING_REVIEW' }];
+  const { page, tabId } = await captured('test19_practice_submission.html');
+  const response = await command(env, tabId, 'send');
+
+  expect(response.success, response.error).toBe(true);
+  const body = JSON.parse(requests.find((request) => request.method === 'POST').body);
+  expect(body.fields).toEqual([
+    expect.objectContaining({ position: 1, label: 'Full name', input_type: 'text', required: true, validation: { minLength: 2, maxLength: 80 } }),
+    expect.objectContaining({ position: 2, label: 'Email address', input_type: 'email', required: true, validation: {} }),
+    expect.objectContaining({ position: 3, label: 'Preferred contact method', input_type: 'select', required: false, validation: { allowedValues: ['Email', 'Phone'] } }),
+  ]);
+  expect(await page.locator('body').getAttribute('data-submitted')).toBeNull();
+});

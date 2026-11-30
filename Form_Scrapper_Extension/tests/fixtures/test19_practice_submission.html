@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Community Program Application</title>
+  <link rel="stylesheet" href="_shared.css"/>
+</head>
+<body>
+<main class="card">
+  <h1>Community Program Application</h1>
+  <p class="step-indicator">A small local form used for the import-to-submission test journey.</p>
+
+  <form id="program-application">
+    <div class="field">
+      <label class="required" for="applicant-name">Full name</label>
+      <input id="applicant-name" name="fullName" type="text" required minlength="2" maxlength="80" autocomplete="name"/>
+    </div>
+
+    <div class="field">
+      <label class="required" for="applicant-email">Email address</label>
+      <input id="applicant-email" name="email" type="email" required autocomplete="email"/>
+    </div>
+
+    <div class="field">
+      <label for="contact-method">Preferred contact method</label>
+      <select id="contact-method" name="contactMethod">
+        <option value="">Choose one</option>
+        <option value="email">Email</option>
+        <option value="phone">Phone</option>
+      </select>
+    </div>
+
+    <!-- The extension must stop before this submit control. -->
+    <button type="submit">Send application</button>
+  </form>
+</main>
+<script>
+  document.querySelector('#program-application').addEventListener('submit', (event) => {
+    event.preventDefault();
+    document.body.dataset.submitted = 'true';
+  });
+</script>
+</body>
+</html>
