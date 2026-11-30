@@ -1,5 +1,7 @@
 # PracticeMode
 
+[![Tests](https://github.com/Perumal100/PracticeMode/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Perumal100/PracticeMode/actions/workflows/tests.yml)
+
 **A safe place to practise filling in online forms before doing it for real.**
 
 PracticeMode copies the structure of a real online form (a job application, a housing application, a benefits claim) into a practice version. A human **Form Reviewer** checks the copy against the original before publishing it. **Learners** then fill it in with made-up details, get their answers saved as they type, and receive feedback on mistakes. Nothing a learner types is ever sent to the real website.
@@ -545,6 +547,17 @@ Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use
 (cd frontend && npm test)                           # 185 frontend tests (Vitest + Testing Library)
 (cd Form_Scrapper_Extension && npx playwright install chromium && npm test)   # 28 unit + 29 end-to-end
 ```
+
+### Automatic checks on pull requests
+
+[`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs on every pull request into `main`, and again after each merge. Its two jobs show up under **Checks** on the PR:
+
+| Job | What it runs |
+| --- | --- |
+| **Backend (Django)** | Python 3.12: `manage.py check`, `makemigrations --check` (fails if a model change has no migration), then all backend tests |
+| **Frontend (React)** | Node 22: `npm ci`, all frontend tests, then `npm run build` |
+
+The tests use SQLite and mock the AI services, so CI needs no database or API keys. A new push to the same PR cancels the run it replaces. A PR should be merged only when both jobs show a green tick; a repository admin can enforce that by making both jobs required checks for `main` (Settings → Branches).
 
 - Every implemented story has tests for its main path **and** for its error, edge or permission case (see the story table above).
 - Backend tests use a separate test database, so your `db.sqlite3` is untouched. They cover:
