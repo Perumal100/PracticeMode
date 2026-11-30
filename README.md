@@ -563,7 +563,7 @@ The tests use SQLite and mock the AI services, so CI needs no database or API ke
 - Backend tests use a separate test database, so your `db.sqlite3` is untouched. They cover:
   - real sessions with CSRF, and role and ownership checks on protected routes
   - rollback after database errors, immutable completed attempts, and retries that don't double-count progress
-- Extension end-to-end tests load the real extension in Chromium against 17 local test forms: multi-step, React, conditional, CAPTCHA, file upload, shadow DOM, and an embedded cross-origin form. They assert it never submits and never sends typed values.
+- Extension end-to-end tests load the real extension in Chromium against 19 local test forms: multi-step, React, conditional, CAPTCHA, file upload, shadow DOM, and an embedded cross-origin form. They assert it never submits and never sends typed values.
 
 ## Departures from the Sprint 2 design
 
