@@ -1,7 +1,7 @@
 // App shell: restores the session, then shows the workspace for the user's
 // role. The server enforces every permission; hiding screens is only a
 // convenience (Sprint 2, Rule 3).
-import { Activity, BarChart3, CalendarClock, ClipboardCheck, FileText, Flag, History, Inbox, LifeBuoy, Send, Users } from 'lucide-react';
+import { Activity, BarChart3, CalendarClock, ClipboardCheck, FileText, Flag, History, Inbox, LifeBuoy, Send, Star, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'sonner';
 import { AppShell } from '@/components/app-shell.jsx';
@@ -18,6 +18,7 @@ import ManageInstructors from './features/instructors/ManageInstructors.jsx';
 import RequestQueue from './features/assistance/RequestQueue.jsx';
 import SignIn from './features/auth/SignIn.jsx';
 import Catalog from './features/catalog/Catalog.jsx';
+import Favorites from './features/favorites/Favorites.jsx';
 import PracticeHistory from './features/history/PracticeHistory.jsx';
 import RequestForm from './features/requests/RequestForm.jsx';
 import ReviewRequests from './features/requests/ReviewRequests.jsx';
@@ -27,10 +28,11 @@ import ReviewQueue from './features/review/ReviewQueue.jsx';
 import { navigate, useHashRoute } from './lib/useHashRoute.js';
 
 const HOME = { LEARNER: '/forms', FORM_REVIEWER: '/review', INSTRUCTOR: '/instructor' };
-const SECTION_ROLE = { forms: 'LEARNER', history: 'LEARNER', requests: 'LEARNER', sessions: 'LEARNER', intake: 'FORM_REVIEWER', instructors: 'FORM_REVIEWER', changes: 'FORM_REVIEWER', published: 'INSTRUCTOR', review: 'FORM_REVIEWER', insights: 'FORM_REVIEWER', instructor: 'INSTRUCTOR', progress: 'INSTRUCTOR' };
+const SECTION_ROLE = { forms: 'LEARNER', history: 'LEARNER', favorites: 'LEARNER', requests: 'LEARNER', sessions: 'LEARNER', intake: 'FORM_REVIEWER', instructors: 'FORM_REVIEWER', changes: 'FORM_REVIEWER', published: 'INSTRUCTOR', review: 'FORM_REVIEWER', insights: 'FORM_REVIEWER', instructor: 'INSTRUCTOR', progress: 'INSTRUCTOR' };
 const NAV = {
   LEARNER: [
     { key: 'forms', path: '/forms', label: 'Practice forms', icon: FileText },
+    { key: 'favorites', path: '/favorites', label: 'Favourites', icon: Star },
     { key: 'history', path: '/history', label: 'My practice', icon: History },
     { key: 'sessions', path: '/sessions', label: 'My sessions', icon: CalendarClock },
     { key: 'requests', path: '/requests', label: 'Request a form', icon: Send },
@@ -97,6 +99,8 @@ export default function App({ getSession = defaultGetSession, signOut = defaultS
       page = <MySessions user={user} onBrowse={() => navigate('/forms')} />;
     } else if (user.role === 'LEARNER' && route.section === 'requests') {
       page = <RequestForm onOpenForm={(id) => navigate(`/forms/${id}`)} />;
+    } else if (user.role === 'LEARNER' && route.section === 'favorites') {
+      page = <Favorites onOpen={(id) => navigate(`/forms/${id}`)} onBrowse={() => navigate('/forms')} />;
     } else if (user.role === 'LEARNER' && route.section === 'history') {
       page = <PracticeHistory onOpen={(attempt) => navigate(`/forms/${attempt.formId}?attempt=${attempt.id}`)} onBrowse={() => navigate('/forms')} />;
     } else if (user.role === 'LEARNER') {

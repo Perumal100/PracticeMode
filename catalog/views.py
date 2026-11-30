@@ -1,3 +1,4 @@
+from django.db import IntegrityError, transaction
 from django.db.models import Prefetch
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -10,6 +11,7 @@ from guidance.models import Hint, Translation
 from reviewer.lineage import version_history
 from reviewer.models import FormStatus, PracticeForm
 
+from .models import FavoriteForm
 from .serializers import CatalogFilterSerializer, FormDetailSerializer, FormSummarySerializer
 
 
@@ -84,3 +86,51 @@ class FormVersionsView(APIView):
         if not visible:
             return Response({"error": "FORM_NOT_APPROVED", "message": "This form is not available for practice."}, status=403)
         return Response(version_history(form))
+
+
+class FavoriteListView(APIView):
+    """US-21: the signed-in learner's own favourites, newest first.
+
+    Only forms that are still available for practice are listed; a favourite
+    whose form was later replaced or removed stays stored but is not shown.
+    """
+
+    permission_classes = [IsAuthenticated, HasRole]
+    allowed_roles = (LEARNER,)
+
+    def get(self, request):
+        favorites = FavoriteForm.objects.filter(
+            learner=request.user, form__status=FormStatus.APPROVED,
+        ).select_related("form")
+        return Response(FormSummarySerializer([f.form for f in favorites], many=True).data)
+
+
+class FavoriteFormView(APIView):
+    """US-21: add (PUT) or remove (DELETE) one form on the learner's favourites.
+
+    Both calls are idempotent, so favouriting a form twice keeps one entry.
+    """
+
+    permission_classes = [IsAuthenticated, HasRole]
+    allowed_roles = (LEARNER,)
+
+    def put(self, request, form_id):
+        try:
+            form = PracticeForm.objects.get(pk=form_id)
+        except PracticeForm.DoesNotExist:
+            return Response({"error": "FORM_NOT_FOUND"}, status=404)
+        if form.status != FormStatus.APPROVED:
+            return Response({
+                "error": "FORM_NOT_APPROVED",
+                "message": "Only forms available for practice can be saved as favourites.",
+            }, status=403)
+        try:
+            with transaction.atomic():
+                _, created = FavoriteForm.objects.get_or_create(learner=request.user, form=form)
+        except IntegrityError:
+            created = False  # a concurrent request saved it first
+        return Response({"formId": str(form.pk), "favorite": True}, status=201 if created else 200)
+
+    def delete(self, request, form_id):
+        FavoriteForm.objects.filter(learner=request.user, form_id=form_id).delete()
+        return Response(status=204)
