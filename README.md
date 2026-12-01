@@ -12,10 +12,11 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 | --- | --- |
 | **Sprint 3 goal** | A Form Reviewer can import a real web form with the browser extension, verify and correct it, and publish it. A learner can then find that form, practise it with autosave, and get feedback on their answers. |
 | **Sprint 4 work** | The six remaining MVP stories (US-03, US-05, US-09, US-12, US-18, US-22), stretch story US-15, learner accounts with a password and practice history, form version history, form deletion, instructor accounts with meeting links and change requests, and AI drafts of guidance that a Form Reviewer approves. |
+| **Sprint 5 quality work** | CI now checks backend, frontend, and extension tests. A local fixture verifies extension capture without submitting the source form, and an end-to-end journey test covers import, review approval, catalog discovery, autosave, reload, and submission. |
 | **Status** | All 16 MVP stories and stretch story US-15 are merged into `main` through pull requests (see [Pull requests and reviews](#pull-requests-and-reviews)). |
 | **Live deployment** | **[practicemode-amber.vercel.app](https://practicemode-amber.vercel.app/)** (web app and API on Vercel, PostgreSQL on Neon; see [Deployment](#deployment)) |
 | **Stack** | Django 5.2 + Django REST Framework · React 18 + Vite + Tailwind CSS v4 (shadcn/ui components) · Chrome extension (Manifest V3) · Gemini and Groq for AI drafts · SQLite locally, PostgreSQL in production |
-| **Tests** | 292 backend · 185 frontend · 28 extension unit · 29 extension end-to-end (Playwright) |
+| **Tests** | 293 backend · 185 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
 
 ## Contents
 
@@ -29,8 +30,15 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 - [Departures from the Sprint 2 design](#departures-from-the-sprint-2-design)
 - [Team](#team)
 - [Pull requests and reviews](#pull-requests-and-reviews)
+- [Latest updates — November 28–30, 2026](#latest-updates--november-2830-2026)
 - [Reference: API, validation rules, data model, configuration](#reference)
 - [More documentation](#more-documentation)
+
+## Latest updates — November 28–30, 2026
+
+- **Automated pull-request checks:** GitHub Actions now runs Django, React, and extension test jobs for every pull request into `main` and after each merge.
+- **Safe extension capture:** the new local `test19_practice_submission.html` fixture verifies that the extension captures the expected field schema while never submitting the original form.
+- **Import-to-submission journey:** a Django integration test follows one imported form through reviewer approval, learner catalog discovery, autosave, reload, and successful submission. It also verifies that learners cannot open the form before approval.
 
 ## User stories
 
@@ -543,27 +551,28 @@ Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use
 ## Testing
 
 ```bash
-.venv/bin/python manage.py test                     # 292 backend tests
+.venv/bin/python manage.py test                     # 293 backend tests
 (cd frontend && npm test)                           # 185 frontend tests (Vitest + Testing Library)
-(cd Form_Scrapper_Extension && npx playwright install chromium && npm test)   # 28 unit + 29 end-to-end
+(cd Form_Scrapper_Extension && npx playwright install chromium && npm test)   # 28 unit + 30 end-to-end
 ```
 
 ### Automatic checks on pull requests
 
-[`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs on every pull request into `main`, and again after each merge. Its two jobs show up under **Checks** on the PR:
+[`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs on every pull request into `main`, and again after each merge. Its three jobs show up under **Checks** on the PR:
 
 | Job | What it runs |
 | --- | --- |
 | **Backend (Django)** | Python 3.12: `manage.py check`, `makemigrations --check` (fails if a model change has no migration), then all backend tests |
 | **Frontend (React)** | Node 22: `npm ci`, all frontend tests, then `npm run build` |
+| **Extension (unit and browser)** | Node 22: `npm ci`, Playwright Chromium installation, then all extension unit and browser tests |
 
-The tests use SQLite and mock the AI services, so CI needs no database or API keys. A new push to the same PR cancels the run it replaces. A PR should be merged only when both jobs show a green tick; a repository admin can enforce that by making both jobs required checks for `main` (Settings → Branches).
+The tests use SQLite and mock the AI services, so CI needs no database or API keys. A new push to the same PR cancels the run it replaces. A PR should be merged only when all three jobs show a green tick; a repository admin can enforce that by making the jobs required checks for `main` (Settings → Branches).
 
 - Every implemented story has tests for its main path **and** for its error, edge or permission case (see the story table above).
 - Backend tests use a separate test database, so your `db.sqlite3` is untouched. They cover:
   - real sessions with CSRF, and role and ownership checks on protected routes
   - rollback after database errors, immutable completed attempts, and retries that don't double-count progress
-- Extension end-to-end tests load the real extension in Chromium against 19 local test forms: multi-step, React, conditional, CAPTCHA, file upload, shadow DOM, and an embedded cross-origin form. They assert it never submits and never sends typed values.
+- Extension end-to-end tests load the real extension in Chromium against 19 local test forms: multi-step, React, conditional, CAPTCHA, file upload, shadow DOM, an embedded cross-origin form, and the import-to-submission fixture. They assert it never submits and never sends typed values.
 
 ## Departures from the Sprint 2 design
 
@@ -628,6 +637,14 @@ Every branch reached `main` through a pull request. **Sprint 3**, in merge order
 | [#22](https://github.com/Perumal100/PracticeMode/pull/22) Learner progress: refresh and retry actions | US-22 | `atheer/learner-progress-refresh` | Atheer Alajmi | Perumal Marimuthu, Rohan Aditya Ram |
 | [#15](https://github.com/Perumal100/PracticeMode/pull/15) US-15: learners request a form by link | US-15 | `perumal/us-15-form-requests` | Perumal Marimuthu | Kashvi Prawal, Rohan Aditya Ram |
 | [#26](https://github.com/Perumal100/PracticeMode/pull/26) Live deployment link |  | `perumal/docs-live-deployment` | Perumal Marimuthu | — |
+
+**Sprint 5**, in merge order:
+
+| PR | Stories | Branch | Author | Reviewer |
+| --- | --- | --- | --- | --- |
+| [#28](https://github.com/Perumal100/PracticeMode/pull/28) CI checks for backend and frontend tests | Quality and delivery | `chore/sprint-5-pr-checks` | Siddharth Jiyani | Perumal Marimuthu |
+| [#29](https://github.com/Perumal100/PracticeMode/pull/29) Local practice-submission fixture and extension test | Import-to-submission quality coverage | `perumal/test-import-browser-fixture` | Perumal Marimuthu | Siddharth Jiyani |
+| [#30](https://github.com/Perumal100/PracticeMode/pull/30) Imported form through learner submission journey | Import, approval, catalog, autosave, reload, submission | `perumal/test-import-submission-journey` | Perumal Marimuthu | Siddharth Jiyani |
 
 ## Reference
 
