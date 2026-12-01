@@ -30,11 +30,11 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 - [Departures from the Sprint 2 design](#departures-from-the-sprint-2-design)
 - [Team](#team)
 - [Pull requests and reviews](#pull-requests-and-reviews)
-- [Latest updates — November 28–30, 2026](#latest-updates--november-2830-2026)
+- [Latest updates](#latest-updates)
 - [Reference: API, validation rules, data model, configuration](#reference)
 - [More documentation](#more-documentation)
 
-## Latest updates — November 28–30, 2026
+## Latest updates
 
 - **Automated pull-request checks:** GitHub Actions now runs Django, React, and extension test jobs for every pull request into `main` and after each merge.
 - **Safe extension capture:** the new local `test19_practice_submission.html` fixture verifies that the extension captures the expected field schema while never submitting the original form.
