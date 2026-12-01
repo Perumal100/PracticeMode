@@ -1,6 +1,7 @@
 from django.db import DatabaseError, transaction
-from django.db.models import Count, F, Q, prefetch_related_objects
+from django.db.models import Count, Exists, F, OuterRef, Q, prefetch_related_objects
 from django.utils import timezone
+from assistance.models import AssistanceRequest
 
 from guidance.models import Hint
 from reviewer.models import FormField, FormStatus, PracticeForm
@@ -123,12 +124,24 @@ def record_hint_view(learner, attempt_id, field_id):
 
 def attempt_history(learner):
     """Every attempt of this learner, newest first, on any version of any form."""
+    completed_assistance = AssistanceRequest.objects.filter(
+        attempt_id=OuterRef("pk"),
+        learner=learner,
+        status=AssistanceRequest.Status.COMPLETED,
+    )
     try:
         return list(
             Attempt.objects.filter(learner=learner)
-            .select_related("practice_form")
-            .annotate(answered_count=Count("answers", filter=~Q(answers__value=None)))
+            .select_related("practice_form", "progress")
+            .annotate(
+                answered_count=Count("answers", filter=~Q(answers__value=None)),
+                is_guided=Exists(completed_assistance),
+            )
             .order_by("-started_at", "id")
         )
     except DatabaseError:
-        raise AttemptError("HISTORY_UNAVAILABLE", "Your practice history could not be loaded. Please retry.", 503) from None
+        raise AttemptError(
+            "HISTORY_UNAVAILABLE",
+            "Your practice history could not be loaded. Please retry.",
+            503,
+        ) from None

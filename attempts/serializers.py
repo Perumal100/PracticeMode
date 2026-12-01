@@ -73,11 +73,15 @@ class HistorySerializer(serializers.ModelSerializer):
     completedAt = serializers.DateTimeField(source="completed_at")
     answeredCount = serializers.IntegerField(source="answered_count")
     issueCount = serializers.SerializerMethodField()
+    isGuided = serializers.BooleanField(source="is_guided", read_only=True)
+    hintViewCount = serializers.IntegerField(
+        source="progress.hint_view_count", read_only=True, default=None
+    )
 
     class Meta:
         model = Attempt
         fields = ("id", "formId", "formTitle", "formStatus", "formVersion", "status", "startedAt", "lastSavedAt", "completedAt",
-                  "answeredCount", "issueCount")
+                  "answeredCount", "issueCount", "isGuided", "hintViewCount")
 
     def get_formVersion(self, attempt):
         return version_number(attempt.practice_form)
