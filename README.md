@@ -1,5 +1,7 @@
 # PracticeMode
 
+[![Tests](https://github.com/Perumal100/PracticeMode/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Perumal100/PracticeMode/actions/workflows/tests.yml)
+
 **A safe place to practise filling in online forms before doing it for real.**
 
 PracticeMode copies the structure of a real online form (a job application, a housing application, a benefits claim) into a practice version. A human **Form Reviewer** checks the copy against the original before publishing it. **Learners** then fill it in with made-up details, get their answers saved as they type, and receive feedback on mistakes. Nothing a learner types is ever sent to the real website.
@@ -10,10 +12,10 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 | --- | --- |
 | **Sprint 3 goal** | A Form Reviewer can import a real web form with the browser extension, verify and correct it, and publish it. A learner can then find that form, practise it with autosave, and get feedback on their answers. |
 | **Sprint 4 work** | The six remaining MVP stories (US-03, US-05, US-09, US-12, US-18, US-22), stretch story US-15, learner accounts with a password and practice history, form version history, form deletion, instructor accounts with meeting links and change requests, and AI drafts of guidance that a Form Reviewer approves. |
-| **Status** | All 16 MVP stories and stretch story US-15 are merged into `main` through team review. |
+| **Status** | All 16 MVP stories and stretch story US-15 are merged into `main` through pull requests (see [Pull requests and reviews](#pull-requests-and-reviews)). |
 | **Live deployment** | **[practicemode-amber.vercel.app](https://practicemode-amber.vercel.app/)** (web app and API on Vercel, PostgreSQL on Neon; see [Deployment](#deployment)) |
 | **Stack** | Django 5.2 + Django REST Framework · React 18 + Vite + Tailwind CSS v4 (shadcn/ui components) · Chrome extension (Manifest V3) · Gemini and Groq for AI drafts · SQLite locally, PostgreSQL in production |
-| **Tests** | 293 backend · 185 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
+| **Tests** | 292 backend · 185 frontend · 28 extension unit · 29 extension end-to-end (Playwright) |
 
 ## Contents
 
@@ -25,8 +27,8 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 - [Demo script](#demo-script)
 - [Testing](#testing)
 - [Departures from the Sprint 2 design](#departures-from-the-sprint-2-design)
-- [Team delivery](#team-delivery)
-- [Team delivery](#team-delivery)
+- [Team](#team)
+- [Pull requests and reviews](#pull-requests-and-reviews)
 - [Reference: API, validation rules, data model, configuration](#reference)
 - [More documentation](#more-documentation)
 
@@ -51,29 +53,29 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 
 ### Implemented in Sprint 4
 
-Each story reached `main` through a reviewed pull request.
+Each story reached `main` through its own pull request. Reviewers are listed under [Pull requests and reviews](#pull-requests-and-reviews).
 
-| Story | What a user can do | Acceptance criteria covered | Tests |
-| --- | --- | --- | --- |
-| **US-12** Field hints | Open a hint under a question without leaving the form. | AC-01 hint shown with the label still visible · AC-02 opening or closing a hint leaves the answer unchanged · AC-03 a field without a hint shows no hint control and no invented text | `guidance/tests/test_hints.py`, `Hints.test.jsx` |
-| **US-09** Translated guidance | Choose a guidance language; the translated label and guidance appear beside the original. | AC-01 translation beside the original · AC-02 changing language keeps labels and answers · AC-03 a missing translation is named and the original guidance is shown | `guidance/tests/test_translations.py`, `Translations.test.jsx` |
-| **US-18** Preparation checklist | See what to have ready before starting, with every example marked as fictional. | AC-01 checklist shown · AC-02 examples labelled "Fictional example" · AC-03 a form without a checklist says so | `guidance/tests/test_checklist.py`, `Checklist.test.jsx` |
-| **US-03** Request instructor help | Ask for a live session from the practice form and follow its status. | AC-01 request stored with the attempt and form · AC-02 confirmation and current status · AC-03 a missing time or note is named and nothing is created | `assistance/tests/test_learner_requests.py`, `AssistancePanel.test.jsx` |
-| **US-05** Instructor requests | See waiting requests, accept one with meeting details, mark it completed or cancel it. | AC-01 queue with form and meeting details · AC-02 request details · AC-03 another instructor's accepted request returns `403` with no request data | `assistance/tests/test_instructor_requests.py`, `Instructor.test.jsx` |
-| **US-22** Progress filters | Filter the attempts of learners whose request you accepted by unfinished attempts, repeated errors or frequent hint use. | AC-01 filters · AC-02 error and hint-view counts per attempt · AC-03 learners outside the instructor's scope are never listed; asking for one returns `403` | `assistance/tests/test_progress.py`, `LearnerProgress.test.jsx` |
-| **US-15** (stretch) Request a form | Send the link to a form that is not in the catalog and follow it from received to ready to practise. | AC-01 current status shown · AC-02 an unapproved form is never shown as available · AC-03 a declined or rejected request explains why | `form_requests/tests/test_form_requests.py`, `Requests.test.jsx` |
+| Story | What a user can do | Acceptance criteria covered | Pull request | Tests |
+| --- | --- | --- | --- | --- |
+| **US-12** Field hints | Open a hint under a question without leaving the form. | AC-01 hint shown with the label still visible · AC-02 opening or closing a hint leaves the answer unchanged · AC-03 a field without a hint shows no hint control and no invented text | [#16](https://github.com/Perumal100/PracticeMode/pull/16) | `guidance/tests/test_hints.py`, `Hints.test.jsx` |
+| **US-09** Translated guidance | Choose a guidance language; the translated label and guidance appear beside the original. | AC-01 translation beside the original · AC-02 changing language keeps labels and answers · AC-03 a missing translation is named and the original guidance is shown | [#17](https://github.com/Perumal100/PracticeMode/pull/17) | `guidance/tests/test_translations.py`, `Translations.test.jsx` |
+| **US-18** Preparation checklist | See what to have ready before starting, with every example marked as fictional. | AC-01 checklist shown · AC-02 examples labelled "Fictional example" · AC-03 a form without a checklist says so | [#18](https://github.com/Perumal100/PracticeMode/pull/18) | `guidance/tests/test_checklist.py`, `Checklist.test.jsx` |
+| **US-03** Request instructor help | Ask for a live session from the practice form and follow its status. | AC-01 request stored with the attempt and form · AC-02 confirmation and current status · AC-03 a missing time or note is named and nothing is created | [#9](https://github.com/Perumal100/PracticeMode/pull/9) | `assistance/tests/test_learner_requests.py`, `AssistancePanel.test.jsx` |
+| **US-05** Instructor requests | See waiting requests, accept one with meeting details, mark it completed or cancel it. | AC-01 queue with form and meeting details · AC-02 request details · AC-03 another instructor's accepted request returns `403` with no request data | [#13](https://github.com/Perumal100/PracticeMode/pull/13) | `assistance/tests/test_instructor_requests.py`, `Instructor.test.jsx` |
+| **US-22** Progress filters | Filter the attempts of learners whose request you accepted by unfinished attempts, repeated errors or frequent hint use. | AC-01 filters · AC-02 error and hint-view counts per attempt · AC-03 learners outside the instructor's scope are never listed; asking for one returns `403` | [#23](https://github.com/Perumal100/PracticeMode/pull/23), [#22](https://github.com/Perumal100/PracticeMode/pull/22) | `assistance/tests/test_progress.py`, `LearnerProgress.test.jsx` |
+| **US-15** (stretch) Request a form | Send the link to a form that is not in the catalog and follow it from received to ready to practise. | AC-01 current status shown · AC-02 an unapproved form is never shown as available · AC-03 a declined or rejected request explains why | [#15](https://github.com/Perumal100/PracticeMode/pull/15) | `form_requests/tests/test_form_requests.py`, `Requests.test.jsx` |
 
 Also built in Sprint 4, as changes the team asked for during the sprint:
 
-| Change | What it does | Tests |
-| --- | --- | --- |
-| Learner accounts (changes US-01) | Learners create an account with a username, a display name and a password (no email), and sign in from any device. Their attempts are kept on the account, listed on **My practice**, and resumed from there. | `accounts/tests/test_authentication.py`, `attempts/tests/test_history.py`, `SignIn.test.jsx`, `PracticeHistory.test.jsx` |
-| Form versions for learners | Each published version is numbered. Learners see the version they are on and a version history listing the questions added, removed and changed. A learner can still open a version they practised after it was replaced. | `reviewer/tests/test_versions_and_removal.py`, `Versions.test.jsx` |
-| Deleting forms | A reviewer deletes a form and all its versions. A form learners have practised is withdrawn instead: it leaves the catalog and queue, takes no new answers, and its learners keep their results. | `reviewer/tests/test_versions_and_removal.py`, `ReviewEditing.test.jsx` |
-| Instructor accounts | Instructors request an account that a Form Reviewer approves; each has a default meeting link, and every help request keeps a history. Instructors report mistakes in published forms as change requests. | `instructors/tests/test_instructors.py`, `Instructors.test.jsx` |
-| AI drafts of guidance | Draft hints and translations with Gemini (Groq as backup); drafts stay hidden from learners until a Form Reviewer approves them. | `guidance/tests/test_ai_drafts.py`, `AIDrafts.test.jsx` |
-| Reviewer guidance editor | Write a hint and per-language translations for each question, and the preparation checklist, on the review page. | `guidance/tests/test_review_editing.py`, `GuidanceEditing.test.jsx` |
-| Extension "Apply" entry | On job pages whose form appears only after **Apply**, the extension opens it before extracting. | `Form_Scrapper_Extension/tests/` |
+| Change | What it does | Pull request | Tests |
+| --- | --- | --- | --- |
+| Learner accounts (changes US-01) | Learners create an account with a username, a display name and a password (no email), and sign in from any device. Their attempts are kept on the account, listed on **My practice**, and resumed from there. | [#10](https://github.com/Perumal100/PracticeMode/pull/10) | `accounts/tests/test_authentication.py`, `attempts/tests/test_history.py`, `SignIn.test.jsx`, `PracticeHistory.test.jsx` |
+| Form versions for learners | Each published version is numbered. Learners see the version they are on and a version history listing the questions added, removed and changed. A learner can still open a version they practised after it was replaced. | [#24](https://github.com/Perumal100/PracticeMode/pull/24) | `reviewer/tests/test_versions_and_removal.py`, `Versions.test.jsx` |
+| Deleting forms | A reviewer deletes a form and all its versions. A form learners have practised is withdrawn instead: it leaves the catalog and queue, takes no new answers, and its learners keep their results. | [#24](https://github.com/Perumal100/PracticeMode/pull/24) | `reviewer/tests/test_versions_and_removal.py`, `ReviewEditing.test.jsx` |
+| Instructor accounts | Instructors request an account that a Form Reviewer approves; each has a default meeting link, and every help request keeps a history. Instructors report mistakes in published forms as change requests. | [#21](https://github.com/Perumal100/PracticeMode/pull/21) | `instructors/tests/test_instructors.py`, `Instructors.test.jsx` |
+| AI drafts of guidance | Draft hints and translations with Gemini (Groq as backup); drafts stay hidden from learners until a Form Reviewer approves them. | [#25](https://github.com/Perumal100/PracticeMode/pull/25), [#12](https://github.com/Perumal100/PracticeMode/pull/12) | `guidance/tests/test_ai_drafts.py`, `AIDrafts.test.jsx` |
+| Reviewer guidance editor | Write a hint and per-language translations for each question, and the preparation checklist, on the review page. | [#14](https://github.com/Perumal100/PracticeMode/pull/14) | `guidance/tests/test_review_editing.py`, `GuidanceEditing.test.jsx` |
+| Extension "Apply" entry | On job pages whose form appears only after **Apply**, the extension opens it before extracting. | [#11](https://github.com/Perumal100/PracticeMode/pull/11) | `Form_Scrapper_Extension/tests/` |
 
 ### Product backlog
 
@@ -581,13 +583,51 @@ The tests use SQLite and mock the AI services, so CI needs no database or API ke
 | Forms are approved or rejected, never deleted | Reviewers can delete a form; one with learner attempts gets the new `WITHDRAWN` status instead | Keeps learners' results while taking the form out of use |
 | Supported input types include RADIO and FILE | Radio groups import as choice lists; file fields are reported and skipped | File uploads (PDF/DOCX checks) are in the backlog |
 
-## Team delivery
+## Team
 
-PracticeMode is delivered through reviewed pull requests and shared ownership across the backend, frontend, browser extension, design, testing, and deployment work.
+| Member | Main contributions in Sprint 3 | Sprint 4 pull requests |
+| --- | --- | --- |
+| Kashvi Prawal (Product Owner) | US-08 autosave on the frontend: save, resume, failure messages and their tests; frontend scaffold and API client | US-09 translated guidance (#17), US-22 progress filters (#23), form versions and deletion (#24), AI drafts of guidance (#25) |
+| Rohan Aditya Ram | Accounts (US-01), learner catalog (US-02) and practice attempts with validation feedback (US-08, US-11, US-26) | US-18 checklist (#18), accessibility polish (#19), Sprint 4 README (#20), instructor accounts and change requests (#21) |
+| Atheer Alajmi | Form categories and failure reason, pending-form metadata editing, `seed_demo` demo data | Learner progress refresh and retry (#22) |
+| Perumal Marimuthu | Reviewer workflow API: queue, notifications, decisions and import (US-04, US-10, US-16, US-17, US-25) | US-12 field hints (#16), US-05 instructor requests (#13), reviewer guidance editor (#14), US-15 form requests (#15), live link (#26) |
+| Siddharth Jiyani | Browser extension and import (US-25), web app screens and UI, learner sign-in, reviewer corrections, integration | US-03 assistance request (#9), learner accounts (#10), extension Apply entry (#11), AI drafting and rate limits (#12), Vercel deployment |
 
-- **Sprint 3:** the team delivered form import, reviewer decisions and corrections, the learner catalog, practice attempts, autosave, submission feedback, and the browser extension.
-- **Sprint 4:** the team completed translated guidance, field hints, checklists, instructor assistance and progress tools, learner accounts, version history, form lifecycle controls, AI guidance drafts, and production deployment.
-- **Quality:** every completed story is backed by backend, frontend, or extension tests. The CI workflow runs the backend, frontend, and extension test suites for pull requests and updates to `main`.
+## Pull requests and reviews
+
+Every branch reached `main` through a pull request. **Sprint 3**, in merge order:
+
+| PR | Stories | Branch | Author | Reviewer |
+| --- | --- | --- | --- | --- |
+| [#2](https://github.com/Perumal100/PracticeMode/pull/2) Form Reviewer workflow API | US-04, US-16, US-17 | `pr/reviewer-workflow` | Perumal Marimuthu | Atheer Alajmi |
+| [#3](https://github.com/Perumal100/PracticeMode/pull/3) Form metadata validation, protected editing, demo data | US-10 (supporting) | `Dev-Atheer` | Atheer Alajmi | Siddharth Jiyani |
+| [#7](https://github.com/Perumal100/PracticeMode/pull/7) React frontend with autosave, learner and reviewer screens | US-08 | `kashvi_branch` | Kashvi Prawal | Rohan Aditya Ram |
+| [#6](https://github.com/Perumal100/PracticeMode/pull/6) Accounts, learner catalog and practice attempts | US-01, US-02, US-11, US-26 | `dev-rohan` | Rohan Aditya Ram | Siddharth Jiyani |
+| [#8](https://github.com/Perumal100/PracticeMode/pull/8) Browser extension that extracts forms and sends them for review | US-25 | `browser-extension` | Siddharth Jiyani | Perumal Marimuthu |
+| [#5](https://github.com/Perumal100/PracticeMode/pull/5) Post-integration: reviewer corrections, link and phone checks, practice insights | US-10, US-26 | `pr/post-integration` | Siddharth Jiyani | Kashvi Prawal |
+
+**Sprint 4**, in merge order:
+
+| PR | Stories | Branch | Author | Reviewer |
+| --- | --- | --- | --- | --- |
+| [#9](https://github.com/Perumal100/PracticeMode/pull/9) US-03: learners request a live assistance session | US-03 | `feature/us-03-assistance-request` | Siddharth Jiyani | Perumal Marimuthu |
+| [#16](https://github.com/Perumal100/PracticeMode/pull/16) US-12: contextual hints on practice form fields | US-12 | `perumal/us-12-field-hints` | Perumal Marimuthu | Siddharth Jiyani |
+| [#17](https://github.com/Perumal100/PracticeMode/pull/17) US-09: translated labels and guidance | US-09 | `feature/us-09-translated-guidance` | Kashvi Prawal | Siddharth Jiyani, Rohan Aditya Ram |
+| [#18](https://github.com/Perumal100/PracticeMode/pull/18) US-18: preparation checklist with fictional examples | US-18 | `feature/us-18-preparation-checklist` | Rohan Aditya Ram | Siddharth Jiyani |
+| [#10](https://github.com/Perumal100/PracticeMode/pull/10) Learner accounts with a password and practice history | US-01 (change) | `feature/learner-accounts` | Siddharth Jiyani | Perumal Marimuthu |
+| [#11](https://github.com/Perumal100/PracticeMode/pull/11) Open the form behind an "Apply" button before extracting | US-25 | `feature/extension-apply-entry` | Siddharth Jiyani | Perumal Marimuthu |
+| [#13](https://github.com/Perumal100/PracticeMode/pull/13) US-05: instructor requests | US-05 | `perumal/us-05-instructor-requests` | Perumal Marimuthu | Siddharth Jiyani |
+| [#14](https://github.com/Perumal100/PracticeMode/pull/14) Reviewer guidance editor | US-09, US-12, US-18 | `perumal/reviewer-guidance-editor` | Perumal Marimuthu | Atheer Alajmi |
+| [#19](https://github.com/Perumal100/PracticeMode/pull/19) Accessibility polish on Sprint 4 screens |  | `chore/sprint-4-polish-and-docs` | Rohan Aditya Ram | Siddharth Jiyani |
+| [#20](https://github.com/Perumal100/PracticeMode/pull/20) Sprint 4 stories, setup, demo script and API docs |  | `docs/sprint-4-readme` | Rohan Aditya Ram | Siddharth Jiyani |
+| [#23](https://github.com/Perumal100/PracticeMode/pull/23) US-22: instructors filter the progress of learners they help | US-22 | `feature/us-22-progress-filters` | Kashvi Prawal | — |
+| [#24](https://github.com/Perumal100/PracticeMode/pull/24) Form version history and form deletion |  | `feature/form-versions-and-deletion` | Kashvi Prawal | — |
+| [#25](https://github.com/Perumal100/PracticeMode/pull/25) AI drafts of hints and translations, approved by a Form Reviewer | US-09, US-12 | `feature/ai-guidance-drafts` | Kashvi Prawal | — |
+| [#12](https://github.com/Perumal100/PracticeMode/pull/12) AI drafting: separate buttons, progress bar, rate-limit handling | US-09, US-12 | `feature/ai-rate-limits` | Siddharth Jiyani | Rohan Aditya Ram |
+| [#21](https://github.com/Perumal100/PracticeMode/pull/21) Instructor accounts, meeting links, session history, change requests | US-05 | `feature/instructor-management` | Rohan Aditya Ram | Siddharth Jiyani |
+| [#22](https://github.com/Perumal100/PracticeMode/pull/22) Learner progress: refresh and retry actions | US-22 | `atheer/learner-progress-refresh` | Atheer Alajmi | Perumal Marimuthu, Rohan Aditya Ram |
+| [#15](https://github.com/Perumal100/PracticeMode/pull/15) US-15: learners request a form by link | US-15 | `perumal/us-15-form-requests` | Perumal Marimuthu | Kashvi Prawal, Rohan Aditya Ram |
+| [#26](https://github.com/Perumal100/PracticeMode/pull/26) Live deployment link |  | `perumal/docs-live-deployment` | Perumal Marimuthu | — |
 
 ## Reference
 
@@ -812,3 +852,9 @@ Staff passwords are stored as bcrypt hashes, and session cookies are HttpOnly. S
 - [docs/sprint-03-integration.md](docs/sprint-03-integration.md): how the Sprint 3 branches were integrated
 - [docs/sprint-02-reviewer-workflow.md](docs/sprint-02-reviewer-workflow.md): reviewer lifecycle
 - `docs/SE Sprint 1 (1).docx`, `docs/Sprint 2_ Design Document (1).docx`: requirements and design
+
+---
+
+## Portfolio
+
+Explore related AI engineering, data, and analytics work in [Perumal Marimuthu's portfolio](https://perumal100.github.io/Portfolio/).
