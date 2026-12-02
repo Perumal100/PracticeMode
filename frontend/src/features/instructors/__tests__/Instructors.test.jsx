@@ -145,6 +145,41 @@ describe('ChangeRequests (reviewer)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mark as resolved' }));
     await waitFor(() => expect(api.answerChangeRequest).toHaveBeenCalledWith('c1', 'resolve', 'Fixed in version 2.'));
   });
+
+  it('US-24: shows a learner report with its form and saves an investigation note', async () => {
+    const report = { ...open, id: 'c2', reporterName: 'Maya', reporterRole: 'LEARNER', instructorName: 'Maya' };
+    const api = { listChangeRequests: vi.fn().mockResolvedValue([report]), answerChangeRequest: vi.fn().mockResolvedValue({}) };
+    render(<ChangeRequests onStatusChange={() => {}} onOpenForm={() => {}} api={api} />);
+    expect(await screen.findByText(/From Maya \(Learner\)/)).toBeVisible();
+    expect(screen.getByText('Warehouse application')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Answer to the learner'), { target: { value: 'Checking the real form.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save investigation note' }));
+    await waitFor(() => expect(api.answerChangeRequest).toHaveBeenCalledWith('c2', 'investigate', 'Checking the real form.'));
+    expect(api.listChangeRequests).toHaveBeenCalledTimes(2);
+  });
+
+  it('US-24: shows an updated time only once a report is no longer OPEN', async () => {
+    // updatedAt differs from createdAt on both: only the status decides.
+    const reports = [
+      { ...open, id: 'c3', description: 'New report.', updatedAt: '2026-11-16T10:00:00.000123Z' },
+      { ...open, id: 'c4', description: 'Being checked.', status: 'INVESTIGATING', response: 'Checking.', updatedAt: '2026-11-16T11:00:00Z' },
+    ];
+    const api = { listChangeRequests: vi.fn().mockResolvedValue(reports), answerChangeRequest: vi.fn() };
+    render(<ChangeRequests onStatusChange={() => {}} onOpenForm={() => {}} api={api} />);
+    const newOne = (await screen.findByText('New report.')).closest('li');
+    const checked = screen.getByText('Being checked.').closest('li');
+    expect(newOne).not.toHaveTextContent(/updated/);
+    expect(checked).toHaveTextContent(/, updated /);
+  });
+
+  it('US-24: an investigating report shows its note and can still be resolved', async () => {
+    const report = { ...open, status: 'INVESTIGATING', response: 'Checking the real form.', resolvedBy: null, reporterRole: 'LEARNER', reporterName: 'Maya' };
+    const api = { listChangeRequests: vi.fn().mockResolvedValue([report]), answerChangeRequest: vi.fn().mockResolvedValue({}) };
+    render(<ChangeRequests status="INVESTIGATING" onStatusChange={() => {}} onOpenForm={() => {}} api={api} />);
+    expect(await screen.findByText('Checking the real form.')).toBeVisible();
+    expect(api.listChangeRequests).toHaveBeenCalledWith('INVESTIGATING');
+    expect(screen.getByRole('button', { name: 'Mark as resolved' })).toBeVisible();
+  });
 });
 
 describe('MySessions (learner)', () => {

@@ -9,7 +9,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.identity import INSTRUCTOR
+from accounts.identity import INSTRUCTOR, LEARNER
 from accounts.permissions import HasRole
 from reviewer.models import FormStatus, PracticeForm
 from reviewer.permissions import IsFormReviewer
@@ -145,29 +145,56 @@ class PublishedFormDetailView(InstructorView):
         return Response(PublishedFormDetailSerializer(form).data)
 
 
+REPORT_RELATIONS = ("practice_form", "reported_by", "resolved_by")
+
+
+def _create_report(request, role):
+    """Shared by instructors and learners: a report on a published form, or one of its questions."""
+    data = ChangeRequestInputSerializer(data=request.data)
+    data.is_valid(raise_exception=True)
+    values = data.validated_data
+    try:
+        form = PracticeForm.objects.get(pk=values["formId"], status=FormStatus.APPROVED)
+    except PracticeForm.DoesNotExist:
+        return Response({"error": "FORM_NOT_FOUND", "message": "Only published forms can be reported."}, status=404)
+    field = None
+    if values.get("fieldId"):
+        field = form.fields.filter(pk=values["fieldId"]).first()
+        if field is None:
+            return Response({"fieldId": ["This question is not part of the form."]}, status=400)
+    change = FormChangeRequest.objects.create(
+        practice_form=form, field=field, field_label=field.label if field else "",
+        reported_by=request.user, reporter_role=role, description=values["description"].strip(),
+    )
+    return Response(ChangeRequestSerializer(change).data, status=201)
+
+
+def _own_reports(user):
+    return FormChangeRequest.objects.filter(reported_by=user).select_related(*REPORT_RELATIONS)
+
+
 class ChangeRequestListView(InstructorView):
     def get(self, request):
-        changes = FormChangeRequest.objects.filter(instructor=request.user).select_related("practice_form", "instructor", "resolved_by")
-        return Response(ChangeRequestSerializer(changes, many=True).data)
+        return Response(ChangeRequestSerializer(_own_reports(request.user), many=True).data)
 
     def post(self, request):
-        data = ChangeRequestInputSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        values = data.validated_data
-        try:
-            form = PracticeForm.objects.get(pk=values["formId"], status=FormStatus.APPROVED)
-        except PracticeForm.DoesNotExist:
-            return Response({"error": "FORM_NOT_FOUND", "message": "Only published forms can be reported."}, status=404)
-        field = None
-        if values.get("fieldId"):
-            field = form.fields.filter(pk=values["fieldId"]).first()
-            if field is None:
-                return Response({"fieldId": ["This question is not part of the form."]}, status=400)
-        change = FormChangeRequest.objects.create(
-            practice_form=form, field=field, field_label=field.label if field else "",
-            instructor=request.user, description=values["description"].strip(),
-        )
-        return Response(ChangeRequestSerializer(change).data, status=201)
+        return _create_report(request, FormChangeRequest.ReporterRole.INSTRUCTOR)
+
+
+class LearnerFormReportView(APIView):
+    """US-24: a learner reports a problem with a practice form and follows the reviewer's answer.
+
+    Learners can only create and read their own reports; status and notes are changed by Form Reviewers.
+    """
+
+    permission_classes = [IsAuthenticated, HasRole]
+    allowed_roles = (LEARNER,)
+
+    def get(self, request):
+        return Response(ChangeRequestSerializer(_own_reports(request.user), many=True).data)
+
+    def post(self, request):
+        return _create_report(request, FormChangeRequest.ReporterRole.LEARNER)
 
 
 class ReviewChangeRequestListView(APIView):
@@ -176,30 +203,39 @@ class ReviewChangeRequestListView(APIView):
     def get(self, request):
         filters = ChangeFilterSerializer(data=request.query_params.dict())
         filters.is_valid(raise_exception=True)
-        changes = FormChangeRequest.objects.select_related("practice_form", "instructor", "resolved_by")
+        changes = FormChangeRequest.objects.select_related(*REPORT_RELATIONS)
         if status := filters.validated_data.get("status"):
             changes = changes.filter(status=status)
         return Response(ChangeRequestSerializer(changes, many=True).data)
+
+
+ChangeStatus = FormChangeRequest.Status
+# Each action's target status. Any report still being worked on can move; answered reports are closed.
+CHANGE_ACTIONS = {"investigate": ChangeStatus.INVESTIGATING, "resolve": ChangeStatus.RESOLVED, "decline": ChangeStatus.DECLINED}
+CHANGE_WORKING = {ChangeStatus.OPEN, ChangeStatus.INVESTIGATING}
 
 
 class ReviewChangeRequestActionView(APIView):
     permission_classes = [IsFormReviewer]
 
     def post(self, request, change_id, action):
-        targets = {"resolve": FormChangeRequest.Status.RESOLVED, "decline": FormChangeRequest.Status.DECLINED}
-        if action not in targets:
+        if action not in CHANGE_ACTIONS:
             raise NotFound({"error": "UNKNOWN_ACTION"})
         data = ChangeResponseSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        target = CHANGE_ACTIONS[action]
         with transaction.atomic():
             try:
                 change = FormChangeRequest.objects.select_for_update().get(pk=change_id)
             except FormChangeRequest.DoesNotExist:
                 raise NotFound({"error": "CHANGE_REQUEST_NOT_FOUND"}) from None
-            if change.status != FormChangeRequest.Status.OPEN:
+            if change.status not in CHANGE_WORKING:
                 return Response({"error": "CHANGE_REQUEST_CLOSED", "message": "This request has already been answered."}, status=409)
-            change.status, change.response = targets[action], data.validated_data["response"].strip()
-            change.resolved_by, change.resolved_at = request.user, timezone.now()
-            change.save(update_fields=["status", "response", "resolved_by", "resolved_at"])
-        change = FormChangeRequest.objects.select_related("practice_form", "instructor", "resolved_by").get(pk=change.pk)
+            change.status, change.response = target, data.validated_data["response"].strip()
+            fields = ["status", "response", "updated_at"]
+            if target != ChangeStatus.INVESTIGATING:
+                change.resolved_by, change.resolved_at = request.user, timezone.now()
+                fields += ["resolved_by", "resolved_at"]
+            change.save(update_fields=fields)
+        change = FormChangeRequest.objects.select_related(*REPORT_RELATIONS).get(pk=change.pk)
         return Response(ChangeRequestSerializer(change).data)

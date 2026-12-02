@@ -128,6 +128,7 @@ class ChangeRequestInputSerializer(Strict):
 
 
 class ChangeResponseSerializer(Strict):
+    # The reviewer's investigation or resolution note, shown to the instructor or learner who reported it.
     response = serializers.CharField(max_length=2000, error_messages={
         "required": "Tell the instructor what you did or why not.", "blank": "Tell the instructor what you did or why not.",
     })
@@ -143,18 +144,25 @@ class ChangeRequestSerializer(serializers.ModelSerializer):
     formStatus = serializers.CharField(source="practice_form.status")
     fieldId = serializers.UUIDField(source="field_id")
     fieldLabel = serializers.CharField(source="field_label")
+    reporterName = serializers.SerializerMethodField()
+    reporterRole = serializers.CharField(source="reporter_role")
+    # Kept for clients written before learners could report problems; same value as reporterName.
     instructorName = serializers.SerializerMethodField()
     resolvedBy = serializers.SerializerMethodField()
     resolvedAt = serializers.DateTimeField(source="resolved_at")
     createdAt = serializers.DateTimeField(source="created_at")
+    updatedAt = serializers.DateTimeField(source="updated_at")
 
     class Meta:
         model = FormChangeRequest
         fields = ("id", "formId", "formTitle", "formStatus", "fieldId", "fieldLabel", "description", "status", "response",
-                  "instructorName", "resolvedBy", "resolvedAt", "createdAt")
+                  "reporterName", "reporterRole", "instructorName", "resolvedBy", "resolvedAt", "createdAt", "updatedAt")
+
+    def get_reporterName(self, change):
+        return change.reported_by.get_full_name() or change.reported_by.get_username()
 
     def get_instructorName(self, change):
-        return change.instructor.get_full_name() or change.instructor.get_username()
+        return self.get_reporterName(change)
 
     def get_resolvedBy(self, change):
         return (change.resolved_by.get_full_name() or change.resolved_by.get_username()) if change.resolved_by_id else None

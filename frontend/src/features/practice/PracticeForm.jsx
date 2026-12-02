@@ -19,6 +19,7 @@ import { attemptForForm, listMyAttempts as defaultListMyAttempts } from '../../a
 import { getForm as defaultGetForm } from '../../api/catalog.js';
 import AssistancePanel from '../assistance/AssistancePanel.jsx';
 import { AutosaveStatus, useAutosave, useResumeAttempt } from '../autosave/index.js';
+import FormReports from './FormReports.jsx';
 import { ORIGINAL_LANGUAGE, formHasLanguage, guidanceFor, rememberLanguage, storedLanguage } from './guidance.js';
 import PreparationChecklist from './PreparationChecklist.jsx';
 import Question, { messagesByField } from './Question.jsx';
@@ -211,7 +212,8 @@ export default function PracticeForm({ formId, attemptId, user, onBack, onOpenFo
             </ol>
           </Card>
           </div>
-          <Card className="h-fit lg:sticky lg:top-10">
+          <div className="h-fit space-y-3 lg:sticky lg:top-10">
+          <Card>
             <CardContent className="space-y-4 pt-5">
               <div className="flex gap-3 text-sm">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -227,6 +229,8 @@ export default function PracticeForm({ formId, attemptId, user, onBack, onOpenFo
               )}
             </CardContent>
           </Card>
+          <FormReports form={form.data} canReport={!replaced && !removed} api={api.formReports} />
+          </div>
         </div>
       )}
     </>
@@ -409,6 +413,7 @@ function AttemptView({ attemptId, form, language, locked = false, canRestart = t
           )}
         </Card>
         {!locked && <div className="mt-3"><AssistancePanel attemptId={attemptId} api={api.assistance} /></div>}
+        <div className="mt-3"><FormReports form={form} canReport={!locked && form.status === 'APPROVED'} api={api.formReports} /></div>
         <div className="mt-3"><PreparationChecklist items={form.checklist} collapsible /></div>
         <p className="mt-3 flex gap-2 px-1 text-xs text-muted-foreground">
           <ShieldCheck className="size-3.5 shrink-0" />Practice copy. Nothing is sent to the real website.

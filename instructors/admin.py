@@ -11,5 +11,5 @@ class InstructorProfileAdmin(admin.ModelAdmin):
 
 @admin.register(FormChangeRequest)
 class FormChangeRequestAdmin(admin.ModelAdmin):
-    list_display = ("practice_form", "field_label", "status", "created_at")
-    list_filter = ("status",)
+    list_display = ("practice_form", "field_label", "reporter_role", "status", "created_at", "updated_at")
+    list_filter = ("status", "reporter_role")
