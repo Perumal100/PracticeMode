@@ -729,7 +729,7 @@ The form detail (`GET /api/forms/{formId}`) now also returns `version`, `replace
 
 Requests and progress show the learner's display name and username (`learnerCode`), never answers.
 
-#### Instructor accounts and change requests
+#### Instructor accounts and change requests (with learner form reports, US-24)
 
 | Method | Path | Caller | Purpose |
 | --- | --- | --- | --- |
@@ -737,10 +737,11 @@ Requests and progress show the learner's display name and username (`learnerCode
 | `GET` / `PATCH` | `/api/instructor/profile` | Instructor | Own name, organisation and default `meetingLink` |
 | `GET` | `/api/instructor/forms`, `/api/instructor/forms/{formId}` | Instructor | Published forms and their questions |
 | `GET` / `POST` | `/api/instructor/change-requests` | Instructor | Own reports; `{formId, fieldId?, description}` reports a mistake in a published form |
+| `GET` / `POST` | `/api/form-reports` | Learner | US-24: own reports; `{formId, fieldId?, description}` reports a problem with a published practice form (`201`, status `OPEN`). Learners cannot change a report's status or note; there is no update endpoint for them |
 | `GET` / `POST` | `/api/review/instructors?status=` | Form Reviewer | List instructors; `POST` adds one, active at once |
 | `POST` | `/api/review/instructors/{userId}/{approve,decline,remove,restore}` | Form Reviewer | `{note?}`. The `INSTRUCTOR` role exists only while active; removing returns their booked sessions to the queue |
-| `GET` | `/api/review/change-requests?status=` | Form Reviewer | `OPEN`, `RESOLVED` or `DECLINED` reports |
-| `POST` | `/api/review/change-requests/{id}/{resolve,decline}` | Form Reviewer | `{response}`, shown to the instructor |
+| `GET` | `/api/review/change-requests?status=` | Form Reviewer | `OPEN`, `INVESTIGATING`, `RESOLVED` or `DECLINED` reports from instructors and learners, each with `formId`, `formTitle`, `reporterName`, `reporterRole` (`INSTRUCTOR` or `LEARNER`), `createdAt` and `updatedAt` (`instructorName` is kept as an alias of `reporterName`) |
+| `POST` | `/api/review/change-requests/{id}/{investigate,resolve,decline}` | Form Reviewer | `{response}`, shown to the reporter. `investigate` moves an `OPEN` or `INVESTIGATING` report to `INVESTIGATING` and can be repeated; `resolve` and `decline` close it. A closed report returns `409`; other roles get `403`, signed-out callers `401` |
 
 Accepting a help request (`PATCH /api/assistance-requests/{id}/schedule`) now takes `{meetingLink, meetingDetails?}`; without `meetingLink` the instructor's default link is used, and with neither it returns `400`. Every request carries `meetingLink` and an `events` history: `{action, label, by, detail, at}`.
 

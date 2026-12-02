@@ -13,7 +13,7 @@ import { formatDateTime } from '@/lib/format.js';
 import * as defaultApi from '../../api/instructors.js';
 import { ReportDialog } from './ReportProblem.jsx';
 
-const CHANGE_STATUS = { OPEN: ['warning', 'Waiting for a reviewer'], RESOLVED: ['success', 'Resolved'], DECLINED: ['secondary', 'Declined'] };
+const CHANGE_STATUS = { OPEN: ['warning', 'Waiting for a reviewer'], INVESTIGATING: ['default', 'Being investigated'], RESOLVED: ['success', 'Resolved'], DECLINED: ['secondary', 'Declined'] };
 const TYPE = { text: 'Short text', textarea: 'Long text', email: 'Email', tel: 'Phone', number: 'Number', date: 'Date', select: 'Choice list', checkbox: 'Checkbox', url: 'Link' };
 
 export function ChangeStatus({ status }) {
