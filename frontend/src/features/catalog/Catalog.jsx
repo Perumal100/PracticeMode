@@ -2,6 +2,7 @@
 // several categories, and pick up attempts saved on the learner's account.
 import { AlertCircle, ArrowRight, CheckCircle2, Clock3, FileText, Layers, Search, SearchX, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state.jsx';
 import { PageHeader } from '@/components/page-header.jsx';
 import { StatCard } from '@/components/stat-card.jsx';
@@ -14,13 +15,23 @@ import { Skeleton } from '@/components/ui/skeleton.jsx';
 import { cn } from '@/lib/utils';
 import { listForms as defaultListForms } from '../../api/catalog.js';
 import { attemptForForm, listMyAttempts as defaultListMyAttempts } from '../../api/attempts.js';
+import {
+  addFavorite as defaultAddFavorite, listFavorites as defaultListFavorites, removeFavorite as defaultRemoveFavorite,
+} from '../../api/favorites.js';
+import { FavoriteButton } from '../favorites/FavoriteButton.jsx';
 
-export default function Catalog({ onOpen, onRequest, listForms = defaultListForms, listMyAttempts = defaultListMyAttempts }) {
+export default function Catalog({
+  onOpen, onRequest, listForms = defaultListForms, listMyAttempts = defaultListMyAttempts,
+  listFavorites = defaultListFavorites, addFavorite = defaultAddFavorite, removeFavorite = defaultRemoveFavorite,
+}) {
   const [keyword, setKeyword] = useState('');
   const [selected, setSelected] = useState([]);
   const [allForms, setAllForms] = useState(null);
   const [state, setState] = useState({ status: 'loading', forms: [], error: null });
   const [history, setHistory] = useState([]);
+  // US-21: ids of the learner's favourite forms; null until loaded.
+  const [favorites, setFavorites] = useState(null);
+  const [favoriteBusy, setFavoriteBusy] = useState(null);
 
   async function search(filters) {
     setState((s) => ({ ...s, status: 'loading', error: null }));
@@ -43,6 +54,8 @@ export default function Catalog({ onOpen, onRequest, listForms = defaultListForm
     search({}).then((forms) => forms && setAllForms(forms));
     // Without the history the catalog still works; cards just offer "Practise".
     listMyAttempts().then(setHistory, () => setHistory([]));
+    // Without favourites the catalog still works; the star buttons are hidden.
+    listFavorites().then((forms) => setFavorites(new Set(forms.map((f) => f.id))), () => setFavorites(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -60,6 +73,23 @@ export default function Catalog({ onOpen, onRequest, listForms = defaultListForm
   function toggle(category) {
     const next = selected.includes(category) ? selected.filter((c) => c !== category) : [...selected, category];
     setSelected(next);
+  }
+
+  async function toggleFavorite(form) {
+    const on = favorites.has(form.id);
+    setFavoriteBusy(form.id);
+    try {
+      await (on ? removeFavorite(form.id) : addFavorite(form.id));
+      setFavorites((current) => {
+        const next = new Set(current);
+        if (on) next.delete(form.id); else next.add(form.id);
+        return next;
+      });
+    } catch {
+      toast.error(`"${form.title}" could not be ${on ? 'removed from' : 'added to'} your favourites. Please try again.`);
+    } finally {
+      setFavoriteBusy(null);
+    }
   }
 
   function submit(event) {
@@ -146,7 +176,12 @@ export default function Catalog({ onOpen, onRequest, listForms = defaultListForm
                     <Card className="group flex h-full flex-col p-5 transition-shadow hover:shadow-md">
                       <div className="flex items-start justify-between gap-3">
                         <span className="grid size-9 place-items-center rounded-md bg-muted text-muted-foreground"><FileText className="size-4" /></span>
-                        {attempt && <StatusBadge status={attempt.status} />}
+                        <div className="flex items-center gap-1">
+                          {attempt && <StatusBadge status={attempt.status} />}
+                          {favorites && (
+                            <FavoriteButton title={form.title} favorite={favorites.has(form.id)} busy={favoriteBusy === form.id} onToggle={() => toggleFavorite(form)} />
+                          )}
+                        </div>
                       </div>
                       <h3 className="mt-4 font-semibold leading-snug">{form.title}</h3>
                       <div className="mt-2 flex flex-wrap gap-1.5">
