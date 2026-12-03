@@ -146,6 +146,7 @@ class CatalogTests(TestCase):
                 {"code": "hi", "name": "हिन्दी"}, {"code": "ar", "name": "العربية"},
             ],
             "checklist": [],
+            "time_estimate": None,  # no completed attempts yet
             "fields": [
                 {"id": str(self.first_field.pk), "position": 1, "label": "Fictional name",
                  "input_type": "text", "required": True, "validation": {"maxLength": 60}, "hints": [], "translations": []},

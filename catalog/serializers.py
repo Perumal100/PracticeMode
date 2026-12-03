@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from attempts.timing import time_estimate
 from guidance.serializers import ChecklistItemSerializer, HintSerializer, TranslationSerializer, guidance_languages
 from reviewer.lineage import version_number
 from reviewer.models import FormField, PracticeForm
@@ -52,9 +53,14 @@ class FormDetailSerializer(FormSummarySerializer):
 
     version = serializers.SerializerMethodField()
     replaced_by = serializers.SerializerMethodField()
+    # How long a question usually takes, for the learner's progress bar.
+    time_estimate = serializers.SerializerMethodField()
 
     class Meta(FormSummarySerializer.Meta):
-        fields = (*FormSummarySerializer.Meta.fields, "version", "replaced_by", "guidance_languages", "checklist", "fields")
+        fields = (*FormSummarySerializer.Meta.fields, "version", "replaced_by", "guidance_languages", "checklist", "time_estimate", "fields")
+
+    def get_time_estimate(self, form):
+        return time_estimate(form)
 
     def get_version(self, form):
         return version_number(form)

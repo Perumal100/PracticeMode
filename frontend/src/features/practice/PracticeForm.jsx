@@ -1,8 +1,9 @@
 // US-11 practise an approved form, US-08 autosave and resume, US-26 complete
 // and see validation feedback, US-12 hints, US-09 translated guidance, US-18
-// preparation checklist, US-03 ask an instructor for help.
+// preparation checklist, US-03 ask an instructor for help, US-14 review answers
+// before submitting, and progress with a time estimate on long forms.
 import { AlertCircle, CheckCircle2, CircleAlert, CloudOff, Languages, Loader2, RefreshCw, RotateCcw, ShieldCheck } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/page-header.jsx';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.jsx';
 import {
@@ -23,8 +24,10 @@ import FormReports from './FormReports.jsx';
 import { ORIGINAL_LANGUAGE, formHasLanguage, guidanceFor, rememberLanguage, storedLanguage } from './guidance.js';
 import PreparationChecklist from './PreparationChecklist.jsx';
 import Question, { messagesByField } from './Question.jsx';
+import QuestionProgress, { LONG_FORM_QUESTIONS } from './QuestionProgress.jsx';
+import ReviewAnswers from './ReviewAnswers.jsx';
 import VersionHistory from './VersionHistory.jsx';
-import { completeAttempt as defaultCompleteAttempt, recordHintView as defaultRecordHintView, startAttempt as defaultStartAttempt } from './practiceApi.js';
+import { checkAttempt as defaultCheckAttempt, completeAttempt as defaultCompleteAttempt, recordHintView as defaultRecordHintView, startAttempt as defaultStartAttempt } from './practiceApi.js';
 import { rememberAttempt, storedAttempt } from './attemptStore.js';
 
 const FORM_ERRORS = {
@@ -249,11 +252,17 @@ function SaveSummary({ statuses }) {
 function AttemptView({ attemptId, form, language, locked = false, canRestart = true, api, onCompleted, onRestart }) {
   const completeAttempt = api.completeAttempt ?? defaultCompleteAttempt;
   const recordHintView = api.recordHintView ?? defaultRecordHintView;
+  const checkAttempt = api.checkAttempt ?? defaultCheckAttempt;
   const resume = useResumeAttempt(attemptId, api.getAttempt ? { getAttempt: api.getAttempt } : undefined);
   const [values, setValues] = useState({});
   const [result, setResult] = useState(null);
   const [submit, setSubmit] = useState({ requested: false, busy: false, error: null });
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // US-14: null while answering; otherwise the review step and its check.
+  const [review, setReview] = useState(null);
+  const [focusAfterEdit, setFocusAfterEdit] = useState(null);
+  const [current, setCurrent] = useState(null);
+  const checkRequest = useRef(0);
   const completed = resume.isCompleted || Boolean(result);
   const { statuses, queueSave, flush, retry } = useAutosave({
     attemptId,
@@ -297,6 +306,31 @@ function AttemptView({ attemptId, form, language, locked = false, canRestart = t
     });
   }, [submit.requested, statuses, attemptId, completeAttempt, onCompleted]);
 
+  // US-14: check only saved answers, so wait for queued saves first. Answers
+  // that failed to save are shown in the review as problems.
+  useEffect(() => {
+    if (review?.status !== 'waiting') return undefined;
+    const states = Object.values(statuses).map((s) => s.state);
+    if (states.some((s) => s === 'pending' || s === 'saving')) return undefined;
+    // Moving to 'loading' re-runs this effect, so a counter (not a cleanup)
+    // drops replies to a review the learner has since left.
+    const request = ++checkRequest.current;
+    const apply = (update) => setReview((r) => (r && request === checkRequest.current ? update : r));
+    setReview({ status: 'loading', feedback: [] });
+    checkAttempt(attemptId).then(
+      (data) => apply({ status: 'ready', feedback: data.validationFeedback ?? [] }),
+      () => apply({ status: 'error', feedback: [] }),
+    );
+    return undefined;
+  }, [review?.status, statuses, attemptId, checkAttempt]);
+
+  // "Edit" in the review goes back to the questions and puts the learner on that one.
+  useEffect(() => {
+    if (review || !focusAfterEdit) return;
+    focusField(focusAfterEdit);
+    setFocusAfterEdit(null);
+  }, [review, focusAfterEdit]);
+
   const feedbackByField = useMemo(() => messagesByField(result?.validationFeedback), [result]);
 
   if (resume.status === 'loading') return <Skeleton className="h-96 rounded-lg" />;
@@ -311,6 +345,11 @@ function AttemptView({ attemptId, form, language, locked = false, canRestart = t
   const unanswered = required.length - requiredDone;
   const issues = result?.validationFeedback ?? [];
   const labelOf = Object.fromEntries(form.fields.map((f) => [f.id, f.label]));
+  const reviewing = Boolean(review) && !completed;
+  const answeredCount = form.fields.filter((f) => answered(values[f.id])).length;
+  const firstOpenIndex = form.fields.findIndex((f) => !answered(values[f.id]));
+  const firstOpen = firstOpenIndex === -1 ? form.fields.length - 1 : firstOpenIndex;
+  const showProgress = !completed && !locked && form.fields.length >= LONG_FORM_QUESTIONS;
 
   function change(fieldId, value) {
     setValues((current) => ({ ...current, [fieldId]: value }));
@@ -325,11 +364,33 @@ function AttemptView({ attemptId, form, language, locked = false, canRestart = t
 
   function onSubmitClick(event) {
     event.preventDefault();
+    if (!review) {
+      // US-14: review every answer before the attempt is locked.
+      form.fields.forEach((field) => flush(field.id));
+      setReview({ status: 'waiting', feedback: [] });
+      window.scrollTo?.({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (review.status === 'waiting' || review.status === 'loading') return;
     if (unanswered > 0) setConfirmOpen(true);
     else requestSubmit();
   }
 
+  function leaveReview() {
+    checkRequest.current += 1;
+    setReview(null);
+  }
+
+  function editAnswer(fieldId) {
+    leaveReview();
+    setFocusAfterEdit(fieldId);
+  }
+
   function focusField(fieldId) {
+    if (review) {
+      editAnswer(fieldId);
+      return;
+    }
     const el = document.getElementById(`field-${fieldId}`);
     el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     el?.focus({ preventScroll: true });
@@ -360,6 +421,26 @@ function AttemptView({ attemptId, form, language, locked = false, canRestart = t
             <Alert variant="success"><CheckCircle2 /><AlertTitle>Attempt submitted. No problems were found.</AlertTitle></Alert>
           )
         )}
+        {reviewing ? (
+          <ReviewAnswers
+            fields={form.fields}
+            values={values}
+            statuses={statuses}
+            check={review.status === 'waiting' ? { status: 'loading', feedback: [] } : review}
+            language={language}
+            onEdit={editAnswer}
+            onBack={leaveReview}
+          />
+        ) : (
+        <>
+        {showProgress && (
+          <QuestionProgress
+            total={form.fields.length}
+            current={current ?? firstOpen}
+            answeredCount={answeredCount}
+            estimate={form.time_estimate}
+          />
+        )}
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Questions</CardTitle>
@@ -367,8 +448,8 @@ function AttemptView({ attemptId, form, language, locked = false, canRestart = t
           </CardHeader>
           <div className="divide-y">
             {form.fields.map((field, index) => (
+              <div key={field.id} onFocus={() => setCurrent(index)}>
               <Question
-                key={field.id}
                 field={field}
                 number={index + 1}
                 value={values[field.id]}
@@ -382,19 +463,23 @@ function AttemptView({ attemptId, form, language, locked = false, canRestart = t
               >
                 <AutosaveStatus status={statuses[field.id]} onRetry={() => retry(field.id)} />
               </Question>
+              </div>
             ))}
           </div>
         </Card>
+        </>
+        )}
       </div>
 
       <aside className="lg:sticky lg:top-10 lg:h-fit">
         <Card>
           <CardHeader>
-            <CardTitle>{completed ? 'Result' : 'Your progress'}</CardTitle>
+            <CardTitle>{completed ? 'Result' : reviewing ? 'Ready to submit?' : 'Your progress'}</CardTitle>
             <CardDescription>{required.length ? `${requiredDone} of ${required.length} required questions answered` : 'No required questions'}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Progress value={requiredDone} max={required.length || 1} label="Required questions answered" />
+            {reviewing && <p className="text-sm text-muted-foreground">Check your answers on the left. Use Edit to change one, or submit when you are happy.</p>}
             {completed
               ? <p className="text-sm text-muted-foreground">{issues.length ? `${issues.length} issue${issues.length === 1 ? '' : 's'} found. Answers are locked; start a new attempt to try again.` : 'Every answer passed the form’s checks.'}</p>
               : <SaveSummary statuses={statuses} />}
@@ -406,7 +491,7 @@ function AttemptView({ attemptId, form, language, locked = false, canRestart = t
                 <Button variant="outline" className="w-full" onClick={onRestart}><RotateCcw />Start a new attempt</Button>
               ) : (
                 <Button type="submit" className="w-full" disabled={submit.busy}>
-                  {submit.busy && <Loader2 className="animate-spin motion-reduce:animate-none" />}{submit.busy ? 'Submitting…' : 'Submit attempt'}
+                  {submit.busy && <Loader2 className="animate-spin motion-reduce:animate-none" />}{submit.busy ? 'Submitting…' : reviewing ? 'Submit attempt' : 'Review answers'}
                 </Button>
               )}
             </CardFooter>
@@ -427,7 +512,7 @@ function AttemptView({ attemptId, form, language, locked = false, canRestart = t
             <AlertDialogDescription>You will see which answers need attention, but this attempt will be locked. Start a new attempt to try again.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep answering</AlertDialogCancel>
+            <AlertDialogCancel>Keep reviewing</AlertDialogCancel>
             <AlertDialogAction onClick={requestSubmit}>Submit anyway</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

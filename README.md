@@ -16,7 +16,7 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 | **Status** | All 16 MVP stories and stretch story US-15 are merged into `main` through pull requests (see [Pull requests and reviews](#pull-requests-and-reviews)). |
 | **Live deployment** | **[practicemode-amber.vercel.app](https://practicemode-amber.vercel.app/)** (web app and API on Vercel, PostgreSQL on Neon; see [Deployment](#deployment)) |
 | **Stack** | Django 5.2 + Django REST Framework · React 18 + Vite + Tailwind CSS v4 (shadcn/ui components) · Chrome extension (Manifest V3) · Gemini and Groq for AI drafts · SQLite locally, PostgreSQL in production |
-| **Tests** | 293 backend · 185 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
+| **Tests** | 319 backend · 210 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
 
 ## Contents
 
@@ -103,6 +103,8 @@ Full list with priorities: [docs/product-backlog.md](docs/product-backlog.md).
 - **Practice workspace:**
   - numbered questions with the right control for each (text, email, phone, number, date, choice list, checkbox, long text)
   - required markers, and progress on required questions
+  - on forms with 6 or more questions, a bar that stays in view: "Question 6 of 14 · about 5 minutes left". The time is the median time per question from learners' past completed attempts at that form (or at all forms until 3 exist; attempts left open for over 2 hours are ignored), and a typical 30 seconds a question until there is enough data
+  - **review before submitting (US-14):** "Review answers" shows every answer on one page, marks unanswered questions without inventing a value, and highlights problems using the same rules as submission (`GET /api/attempts/{id}/check`, which stores and counts nothing). "Edit" goes back to that question with the other answers kept; the attempt is submitted only from the review
   - autosave with a status under each answer, and an overall "All changes saved" indicator
   - resume after a reload
 - **My sessions:** every help request with the instructor, the meeting link (a "join" link), any note, and its history.
@@ -551,8 +553,8 @@ Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use
 ## Testing
 
 ```bash
-.venv/bin/python manage.py test                     # 293 backend tests
-(cd frontend && npm test)                           # 185 frontend tests (Vitest + Testing Library)
+.venv/bin/python manage.py test                     # 319 backend tests
+(cd frontend && npm test)                           # 210 frontend tests (Vitest + Testing Library)
 (cd Form_Scrapper_Extension && npx playwright install chromium && npm test)   # 28 unit + 30 end-to-end
 ```
 
@@ -681,6 +683,7 @@ Catalog list is a plain array of `{id, title, status, categories}`; detail adds 
 | `POST` | `/api/attempts` | Start an attempt on an approved form; `201` |
 | `GET` | `/api/attempts/{attemptId}` | The owner's attempt with saved answers |
 | `PATCH` | `/api/attempts/{attemptId}/answers/{fieldId}` | Save one answer; `200` only after it is stored |
+| `GET` | `/api/attempts/{attemptId}/check` | US-14: the feedback the saved answers would get, without submitting; nothing is stored or counted |
 | `POST` | `/api/attempts/{attemptId}/completion` | Complete and receive validation feedback |
 
 Attempt creation accepts `{"formId":"<uuid>"}`. Optional `displayName` is accepted for the documented input contract but never selects, creates, or updates an identity; the authenticated session supplies ownership. Creation requires an approved form and creates exactly one progress record in the same transaction.

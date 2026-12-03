@@ -57,6 +57,12 @@ class AttemptCompletionView(LearnerAttemptView):
         return Response(CompletionSerializer(attempt).data, status=200 if first_completion else 409)
 
 
+class AttemptCheckView(LearnerAttemptView):
+    def get(self, request, attempt_id):
+        """US-14: check the saved answers without submitting."""
+        return Response({"validationFeedback": services.check_attempt(request.user, attempt_id)})
+
+
 class HintViewView(LearnerAttemptView):
     def post(self, request, attempt_id):
         data = HintViewSerializer(data=request.data)
