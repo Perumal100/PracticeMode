@@ -2,6 +2,7 @@ from django.db import transaction
 from django.db.models import Count
 from rest_framework import status
 from rest_framework.exceptions import APIException, NotFound, ValidationError
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -10,6 +11,7 @@ from form_requests.services import link_open_requests
 from guidance.review import pending_drafts
 from guidance.services import copy_guidance
 
+from . import pdf_import
 from .lineage import remove_family
 from .models import FormField, FormStatus, PracticeForm, ReviewDecision, ReviewNotification
 from .permissions import IsFormReviewer
@@ -17,6 +19,7 @@ from .serializers import (
     DecisionRequestSerializer,
     ExtractionRequestSerializer,
     NotificationSerializer,
+    PdfImportRequestSerializer,
     PracticeFormDetailSerializer,
     PracticeFormQueueSerializer,
     PracticeFormUpdateSerializer,
@@ -150,6 +153,42 @@ class ReviewNotificationListView(APIView):
         return Response(NotificationSerializer(notifications, many=True).data)
 
 
+def _duplicate_pending(source_url):
+    # API-15: one pending copy per source, so a form is not reviewed twice.
+    if PracticeForm.objects.filter(source_url=source_url, status=FormStatus.AWAITING_REVIEW).exists():
+        return Response({
+            "error": "DUPLICATE_PENDING_IMPORT",
+            "message": "A form from this source is already awaiting review.",
+        }, status=status.HTTP_409_CONFLICT)
+    return None
+
+
+def create_imported_form(payload):
+    """A form awaiting review, from a validated ExtractionRequestSerializer payload."""
+    with transaction.atomic():
+        practice_form = PracticeForm.objects.create(
+            title=payload["title"],
+            source_url=payload["source_url"],
+            source_available=payload["source_available"],
+            # Save validated form categories.
+            categories=payload["categories"],
+        )
+        FormField.objects.bulk_create([
+            FormField(
+                practice_form=practice_form,
+                position=field["position"],
+                label=field["label"],
+                input_type=field["input_type"],
+                required=field["required"],
+                validation=field["validation"],
+            )
+            for field in payload["fields"]
+        ])
+        ReviewNotification.objects.create(practice_form=practice_form)
+        link_open_requests(practice_form)
+    return PracticeForm.objects.prefetch_related("fields").get(id=practice_form.id)
+
+
 class FormExtractionView(APIView):
     permission_classes = [IsFormReviewer]
 
@@ -157,35 +196,45 @@ class FormExtractionView(APIView):
         serializer = ExtractionRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         payload = serializer.validated_data
-        # API-15: one pending copy per source, so a form is not reviewed twice.
-        if PracticeForm.objects.filter(source_url=payload["source_url"], status=FormStatus.AWAITING_REVIEW).exists():
-            return Response({
-                "error": "DUPLICATE_PENDING_IMPORT",
-                "message": "A form from this source is already awaiting review.",
-            }, status=status.HTTP_409_CONFLICT)
-        with transaction.atomic():
-            practice_form = PracticeForm.objects.create(
-                title=payload["title"],
-                source_url=payload["source_url"],
-                source_available=payload["source_available"],
-                # Save validated form categories.
-                categories=payload["categories"],
-            )
-            FormField.objects.bulk_create([
-                FormField(
-                    practice_form=practice_form,
-                    position=field["position"],
-                    label=field["label"],
-                    input_type=field["input_type"],
-                    required=field["required"],
-                    validation=field["validation"],
-                )
-                for field in payload["fields"]
-            ])
-            ReviewNotification.objects.create(practice_form=practice_form)
-            link_open_requests(practice_form)
-        practice_form = PracticeForm.objects.prefetch_related("fields").get(id=practice_form.id)
+        duplicate = _duplicate_pending(payload["source_url"])
+        if duplicate:
+            return duplicate
+        practice_form = create_imported_form(payload)
         return Response(PracticeFormDetailSerializer(practice_form).data, status=status.HTTP_201_CREATED)
+
+
+class PdfImportView(APIView):
+    """Import a PDF form: its questions are read from the file and go to the review queue."""
+
+    permission_classes = [IsFormReviewer]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationError({"file": "Choose the PDF form to import."})
+        details = PdfImportRequestSerializer(data=request.data)
+        details.is_valid(raise_exception=True)
+        if upload.size > pdf_import.MAX_BYTES:
+            return Response({"error": "PDF_TOO_LARGE", "message": "The PDF is larger than 4 MB. Upload a smaller copy of the form."},
+                            status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+        try:
+            result = pdf_import.read_pdf(upload.read(), upload.name)
+        except pdf_import.PdfImportError as error:
+            return Response({"error": error.code, "message": error.message}, status=error.status)
+        payload = ExtractionRequestSerializer(data={
+            "title": details.validated_data.get("title") or result["title"],
+            "source_url": details.validated_data["source_url"],
+            "categories": details.validated_data.get("categories", []),
+            "fields": result["fields"],
+        })
+        payload.is_valid(raise_exception=True)
+        duplicate = _duplicate_pending(payload.validated_data["source_url"])
+        if duplicate:
+            return duplicate
+        practice_form = create_imported_form(payload.validated_data)
+        data = PracticeFormDetailSerializer(practice_form).data
+        return Response({**data, "import_report": result["report"]}, status=status.HTTP_201_CREATED)
 
 
 def _locked_pending_form(form_id):

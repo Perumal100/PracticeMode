@@ -16,7 +16,7 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 | **Status** | All 16 MVP stories and stretch story US-15 are merged into `main` through pull requests (see [Pull requests and reviews](#pull-requests-and-reviews)). |
 | **Live deployment** | **[practicemode-amber.vercel.app](https://practicemode-amber.vercel.app/)** (web app and API on Vercel, PostgreSQL on Neon; see [Deployment](#deployment)) |
 | **Stack** | Django 5.2 + Django REST Framework · React 18 + Vite + Tailwind CSS v4 (shadcn/ui components) · Chrome extension (Manifest V3) · Gemini and Groq for AI drafts · SQLite locally, PostgreSQL in production |
-| **Tests** | 293 backend · 185 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
+| **Tests** | 327 backend · 205 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
 
 ## Contents
 
@@ -116,6 +116,13 @@ Full list with priorities: [docs/product-backlog.md](docs/product-backlog.md).
 - **Submission and feedback:** asks before submitting with required questions unanswered. Answers are checked against their field's type (email, phone, link, date, number, choice) and limits. Afterwards, a summary links each problem to its field, and the answers lock.
 
 ### For Form Reviewers
+- **Import a PDF form:** government forms are usually published as PDFs, not web pages. A reviewer uploads the blank PDF (up to 4 MB) with a link to where it is published, and its questions go to the review queue like an extension import (`POST /api/review/forms/pdf`). Nothing is fetched by the server and no OCR or paid service is used; it relies on two free libraries, pypdf and pdfminer.six. The questions are read, best source first:
+  - **fillable fields:** type, choices, length limit and the "required" flag come from the PDF itself; signatures, read-only (calculated) fields, hidden fields and buttons are left out and reported
+  - **XFA captions:** many agency PDFs (IRS forms, for example) name their fields `f1_01[0]`, so labels come from the printed captions in the embedded XFA form, then from tooltips, then from the text printed beside the field. Same-named boxes with different values (W-9 line 3a) become one "choose one" question, and repeated section titles are dropped from labels
+  - **page layout,** for PDFs that are not fillable: `Name ______` blanks, square boxes with text beside them, and `Label:` with a line
+  - **scanned images** have no text to read and are refused with an explanation; the reviewer can add questions by hand
+
+  Tried on the IRS W-9 (17 questions) and W-4 (46) and the USCIS I-9 (128). Every import is a draft for the reviewer to check against the PDF before approving.
 - **Dashboard:** counts of forms awaiting review, approved and rejected; a "New imports" panel; the queue with status tabs.
 - **Form inspection:**
   - source link, with a warning when the source was unreachable
@@ -551,8 +558,8 @@ Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use
 ## Testing
 
 ```bash
-.venv/bin/python manage.py test                     # 293 backend tests
-(cd frontend && npm test)                           # 185 frontend tests (Vitest + Testing Library)
+.venv/bin/python manage.py test                     # 327 backend tests
+(cd frontend && npm test)                           # 205 frontend tests (Vitest + Testing Library)
 (cd Form_Scrapper_Extension && npx playwright install chromium && npm test)   # 28 unit + 30 end-to-end
 ```
 
@@ -779,6 +786,7 @@ Requests are matched by page: scheme, host and path, ignoring the query string, 
 | `POST` | `/api/review/forms/{formId}/decision` | `{"decision": "APPROVE"}` or `{"decision": "REJECT", "rejection_reason": "..."}` |
 | `GET` | `/api/review/notifications` | Notifications for forms awaiting review |
 | `POST` | `/api/forms/extractions` | Import an extracted form for review (used by the browser extension) |
+| `POST` | `/api/review/forms/pdf` | Import a PDF form for review: multipart `file` (PDF, up to 4 MB), `source_url`, optional `title` and `categories` (comma-separated). Returns the form and an `import_report` (method, pages, questions, label sources, skipped fields). 422 with `SCANNED_PDF`, `NO_QUESTIONS_FOUND`, `ENCRYPTED_PDF` or `UNREADABLE_PDF` when it cannot be read |
 | `GET` | `/api/review/analytics?days=14` | Practice totals, attempts per day (`days` is 7, 14 or 30) and per-form counts |
 | `GET` | `/api/review/analytics/forms/{formId}` | One form's counts and, per question, how many submissions got feedback and for which rule |
 
