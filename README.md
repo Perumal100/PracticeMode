@@ -12,11 +12,11 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 | --- | --- |
 | **Sprint 3 goal** | A Form Reviewer can import a real web form with the browser extension, verify and correct it, and publish it. A learner can then find that form, practise it with autosave, and get feedback on their answers. |
 | **Sprint 4 work** | The six remaining MVP stories (US-03, US-05, US-09, US-12, US-18, US-22), stretch story US-15, learner accounts with a password and practice history, form version history, form deletion, instructor accounts with meeting links and change requests, and AI drafts of guidance that a Form Reviewer approves. |
-| **Sprint 5 quality work** | CI now checks backend, frontend, and extension tests. A local fixture verifies extension capture without submitting the source form, and an end-to-end journey test covers import, review approval, catalog discovery, autosave, reload, and submission. |
-| **Status** | All 16 MVP stories and stretch story US-15 are merged into `main` through pull requests (see [Pull requests and reviews](#pull-requests-and-reviews)). |
+| **Sprint 5 work** | The three stretch stories (US-19, US-21, US-24), US-14 review before submitting, a progress bar with a time estimate on long forms, and importing PDF forms. On quality: CI checks backend, frontend, and extension tests on every pull request, a local fixture verifies extension capture without submitting the source form, and an end-to-end journey test covers import, review approval, catalog discovery, autosave, reload, and submission. |
+| **Status** | All 16 MVP stories, the four stretch stories (US-15, US-19, US-21, US-24) and US-14 are merged into `main` through pull requests (see [Pull requests and reviews](#pull-requests-and-reviews)). |
 | **Live deployment** | **[practicemode-amber.vercel.app](https://practicemode-amber.vercel.app/)** (web app and API on Vercel, PostgreSQL on Neon; see [Deployment](#deployment)) |
 | **Stack** | Django 5.2 + Django REST Framework · React 18 + Vite + Tailwind CSS v4 (shadcn/ui components) · Chrome extension (Manifest V3) · Gemini and Groq for AI drafts · SQLite locally, PostgreSQL in production |
-| **Tests** | 327 backend · 205 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
+| **Tests** | 336 backend · 215 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
 
 ## Contents
 
@@ -36,6 +36,10 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 
 ## Latest updates
 
+- **Import PDF forms:** most government forms are PDFs, not web pages. A Form Reviewer uploads the blank PDF and its questions go to the review queue, read from its fillable fields or its page layout ([#34](https://github.com/Perumal100/PracticeMode/pull/34)).
+- **Review before submitting (US-14):** learners see all their answers and any problems on one page before they submit ([#33](https://github.com/Perumal100/PracticeMode/pull/33)).
+- **Progress and time left:** long forms show "Question N of M" and an estimate of the time left, based on past attempts ([#33](https://github.com/Perumal100/PracticeMode/pull/33)).
+- **Stretch stories:** compare guided and independent attempts (US-19), favourite forms (US-21), and learner reports of mistakes in forms (US-24).
 - **Automated pull-request checks:** GitHub Actions now runs Django, React, and extension test jobs for every pull request into `main` and after each merge.
 - **Safe extension capture:** the new local `test19_practice_submission.html` fixture verifies that the extension captures the expected field schema while never submitting the original form.
 - **Import-to-submission journey:** a Django integration test follows one imported form through reviewer approval, learner catalog discovery, autosave, reload, and successful submission. It also verifies that learners cannot open the form before approval.
@@ -85,12 +89,31 @@ Also built in Sprint 4, as changes the team asked for during the sprint:
 | Reviewer guidance editor | Write a hint and per-language translations for each question, and the preparation checklist, on the review page. | [#14](https://github.com/Perumal100/PracticeMode/pull/14) | `guidance/tests/test_review_editing.py`, `GuidanceEditing.test.jsx` |
 | Extension "Apply" entry | On job pages whose form appears only after **Apply**, the extension opens it before extracting. | [#11](https://github.com/Perumal100/PracticeMode/pull/11) | `Form_Scrapper_Extension/tests/` |
 
+### Implemented in Sprint 5
+
+| Story | What a user can do | Pull request | Tests |
+| --- | --- | --- | --- |
+| **US-19** (stretch) Compare attempts | On **My practice**, compare a completed guided attempt (one with a finished instructor session) with an independent one on the same form: issues found and hints viewed. | [#27](https://github.com/Perumal100/PracticeMode/pull/27) | Not yet covered by automated tests |
+| **US-21** (stretch) Favourite forms | Star approved forms and find them again on **Favourites**, kept on the learner's account. | [#31](https://github.com/Perumal100/PracticeMode/pull/31) | `catalog/tests/test_favorites.py`, `Favorites.test.jsx` |
+| **US-24** (stretch) Report a problem in a form | Learners report a mistake in a practice form or one question; Form Reviewers investigate, resolve or decline it with a response the learner sees. | [#32](https://github.com/Perumal100/PracticeMode/pull/32) | `instructors/tests/test_learner_reports.py`, `FormReports.test.jsx` |
+| **US-14** Review before submitting | See every answer on one page, with unanswered questions and problems marked, edit any answer, and submit only from the review. | [#33](https://github.com/Perumal100/PracticeMode/pull/33) | `attempts/tests/test_review_and_timing.py`, `ReviewAndProgress.test.jsx`, `PracticeForm.test.jsx` |
+
+Also built in Sprint 5:
+
+| Change | What it does | Pull request | Tests |
+| --- | --- | --- | --- |
+| Progress and time estimate | On forms with 6 or more questions, a bar shows "Question N of M" and the time left, from the median time per question in past completed attempts. | [#33](https://github.com/Perumal100/PracticeMode/pull/33) | `attempts/tests/test_review_and_timing.py`, `ReviewAndProgress.test.jsx` |
+| Import PDF forms | Upload a blank PDF form; questions are read from its fillable fields (with printed captions as labels) or its page layout, and wait for review. Scanned PDFs are refused. | [#34](https://github.com/Perumal100/PracticeMode/pull/34) | `reviewer/tests/test_pdf_import.py`, `ImportPdf.test.jsx` |
+| Automatic checks on pull requests | GitHub Actions runs the backend, frontend and extension tests on every pull request. | [#28](https://github.com/Perumal100/PracticeMode/pull/28) | `.github/workflows/tests.yml` |
+| Import-to-submission tests | A local fixture form and an end-to-end journey from extension import to learner submission. | [#29](https://github.com/Perumal100/PracticeMode/pull/29), [#30](https://github.com/Perumal100/PracticeMode/pull/30) | `Form_Scrapper_Extension/tests/`, `reviewer/tests/` |
+
 ### Product backlog
 
 | Priority | Stories | Status |
 | --- | --- | --- |
-| Stretch | US-19 compare guided and independent attempts · US-21 favourites · US-24 issue reports | Not started |
-| Out of scope | US-06, US-07, US-13, US-14, US-20, US-23 | Agreed in Sprint 1 |
+| Stretch | US-15, US-19, US-21, US-24 | Done (Sprints 4 and 5) |
+| Out of scope, later added | US-14 review before submitting | Done in Sprint 5 |
+| Out of scope | US-06, US-07, US-13, US-20, US-23 | Agreed in Sprint 1 |
 
 Full list with priorities: [docs/product-backlog.md](docs/product-backlog.md).
 
@@ -98,11 +121,14 @@ Full list with priorities: [docs/product-backlog.md](docs/product-backlog.md).
 
 ### For learners
 - **A learner account without personal details:** a username, a display name and a password. No email is asked for. Practice history is kept on the account, so a learner can continue on another device.
-- **My practice:** every attempt on every form and version, with how far it got or how many answers needed attention.
+- **My practice:** every attempt on every form and version, with how far it got or how many answers needed attention. A completed guided attempt (one with a finished instructor session) and an independent one on the same form are compared side by side: issues found and hints viewed (US-19).
+- **Favourites:** star approved forms and find them again on the **Favourites** page (US-21).
 - **Practice catalog:** totals for available, in-progress and submitted forms; keyword search; category filter pills; cards that offer Practise, Continue or View result.
 - **Practice workspace:**
   - numbered questions with the right control for each (text, email, phone, number, date, choice list, checkbox, long text)
   - required markers, and progress on required questions
+  - on forms with 6 or more questions, a bar that stays in view: "Question 6 of 14 · about 5 minutes left". The time is the median time per question from learners' past completed attempts at that form (or at all forms until 3 exist; attempts left open for over 2 hours are ignored), and a typical 30 seconds a question until there is enough data
+  - **review before submitting (US-14):** "Review answers" shows every answer on one page, marks unanswered questions without inventing a value, and highlights problems using the same rules as submission (`GET /api/attempts/{id}/check`, which stores and counts nothing). "Edit" goes back to that question with the other answers kept; the attempt is submitted only from the review
   - autosave with a status under each answer, and an overall "All changes saved" indicator
   - resume after a reload
 - **My sessions:** every help request with the instructor, the meeting link (a "join" link), any note, and its history.
@@ -113,6 +139,7 @@ Full list with priorities: [docs/product-backlog.md](docs/product-backlog.md).
   - **Help from an instructor:** ask for a live session about this attempt and follow it until it is booked (US-03)
 - **Form versions:** the version number and, after an update, what changed. A version the learner practised stays readable after it is replaced or removed.
 - **Request a form:** send the link to a form that is not in the catalog and follow its status (US-15).
+- **Report a problem:** report a mistake in a practice form or one of its questions, and see the Form Reviewer's response (US-24).
 - **Submission and feedback:** asks before submitting with required questions unanswered. Answers are checked against their field's type (email, phone, link, date, number, choice) and limits. Afterwards, a summary links each problem to its field, and the answers lock.
 
 ### For Form Reviewers
@@ -141,7 +168,7 @@ Full list with priorities: [docs/product-backlog.md](docs/product-backlog.md).
 - **AI drafts of guidance:** two separate buttons. **Draft hints** writes a hint for every question without one; **Draft translations** opens a dialog to pick languages and translates each question's label and hint (draft hints first so they are translated too). Only what is missing is filled in, using Gemini with Groq as the backup. Requests go in batches of up to 15 questions per language, with a progress bar and a Stop button, and a hint added after a translation existed is translated into it. To stay within the free limits, every configured key (`GEMINI_API_KEY`, `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, …) is tried with each model in turn: a rate-limited, retired or slow model moves to the next one, a server error gets one retry, and a refused key moves to the next key. If every key and model is rate-limited, the page counts down the wait the service asks for and tries the same step again, up to 5 times. Only the form's questions (labels, answer types, rules, existing hints) are sent, never anything a learner typed. Drafts are marked "AI draft", learners do not see them, and the form cannot be approved until the reviewer approves (as is, or after editing) or discards every draft.
 - **Guidance:** on the review page, each question has a **Hint and translations** button: a hint in the original language and, per language, a translated label and guidance. A sidebar card holds the preparation checklist with fictional examples. Guidance changes no structure, so it stays editable after approval, and learners see changes at once.
 - **Instructors:** approve or decline instructor sign-ups, add an instructor directly (active at once), and remove or restore one. Removing an instructor signs them out and returns their booked sessions to the waiting queue; their history is kept.
-- **Change requests:** instructors' reports of mistakes in published forms, by form and question. Open the form to revise it, then mark the request resolved or declined with an answer the instructor sees.
+- **Change requests:** instructors' and learners' (US-24) reports of mistakes in published forms, by form and question, labelled with who reported them. Open the form to revise it, then mark the request resolved or declined with an answer the reporter sees.
 - **Learner requests:** each requested page once, with how many learners asked (never who). Importing the page with the extension links the requests automatically; a reviewer can also link one to an existing form or decline it with a reason.
 - **Deleting a form:** removes every version. A form learners have practised is withdrawn instead, keeping their results.
 
@@ -558,8 +585,8 @@ Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use
 ## Testing
 
 ```bash
-.venv/bin/python manage.py test                     # 327 backend tests
-(cd frontend && npm test)                           # 205 frontend tests (Vitest + Testing Library)
+.venv/bin/python manage.py test                     # 336 backend tests
+(cd frontend && npm test)                           # 215 frontend tests (Vitest + Testing Library)
 (cd Form_Scrapper_Extension && npx playwright install chromium && npm test)   # 28 unit + 30 end-to-end
 ```
 
@@ -601,13 +628,13 @@ The tests use SQLite and mock the AI services, so CI needs no database or API ke
 
 ## Team
 
-| Member | Main contributions in Sprint 3 | Sprint 4 pull requests |
-| --- | --- | --- |
-| Kashvi Prawal (Product Owner) | US-08 autosave on the frontend: save, resume, failure messages and their tests; frontend scaffold and API client | US-09 translated guidance (#17), US-22 progress filters (#23), form versions and deletion (#24), AI drafts of guidance (#25) |
-| Rohan Aditya Ram | Accounts (US-01), learner catalog (US-02) and practice attempts with validation feedback (US-08, US-11, US-26) | US-18 checklist (#18), accessibility polish (#19), Sprint 4 README (#20), instructor accounts and change requests (#21) |
-| Atheer Alajmi | Form categories and failure reason, pending-form metadata editing, `seed_demo` demo data | Learner progress refresh and retry (#22) |
-| Perumal Marimuthu | Reviewer workflow API: queue, notifications, decisions and import (US-04, US-10, US-16, US-17, US-25) | US-12 field hints (#16), US-05 instructor requests (#13), reviewer guidance editor (#14), US-15 form requests (#15), live link (#26) |
-| Siddharth Jiyani | Browser extension and import (US-25), web app screens and UI, learner sign-in, reviewer corrections, integration | US-03 assistance request (#9), learner accounts (#10), extension Apply entry (#11), AI drafting and rate limits (#12), Vercel deployment |
+| Member | Main contributions in Sprint 3 | Sprint 4 pull requests | Sprint 5 pull requests |
+| --- | --- | --- | --- |
+| Kashvi Prawal (Product Owner) | US-08 autosave on the frontend: save, resume, failure messages and their tests; frontend scaffold and API client | US-09 translated guidance (#17), US-22 progress filters (#23), form versions and deletion (#24), AI drafts of guidance (#25) | US-21 favourites (#31) |
+| Rohan Aditya Ram | Accounts (US-01), learner catalog (US-02) and practice attempts with validation feedback (US-08, US-11, US-26) | US-18 checklist (#18), accessibility polish (#19), Sprint 4 README (#20), instructor accounts and change requests (#21) | US-24 form issue reports (#32) |
+| Atheer Alajmi | Form categories and failure reason, pending-form metadata editing, `seed_demo` demo data | Learner progress refresh and retry (#22) | US-19 attempt comparison (#27) |
+| Perumal Marimuthu | Reviewer workflow API: queue, notifications, decisions and import (US-04, US-10, US-16, US-17, US-25) | US-12 field hints (#16), US-05 instructor requests (#13), reviewer guidance editor (#14), US-15 form requests (#15), live link (#26) | Extension fixture test (#29), import-to-submission journey test (#30) |
+| Siddharth Jiyani | Browser extension and import (US-25), web app screens and UI, learner sign-in, reviewer corrections, integration | US-03 assistance request (#9), learner accounts (#10), extension Apply entry (#11), AI drafting and rate limits (#12), Vercel deployment | CI checks (#28), US-14 review screen and progress bar (#33), PDF form import (#34) |
 
 ## Pull requests and reviews
 
@@ -652,6 +679,11 @@ Every branch reached `main` through a pull request. **Sprint 3**, in merge order
 | [#28](https://github.com/Perumal100/PracticeMode/pull/28) CI checks for backend and frontend tests | Quality and delivery | `chore/sprint-5-pr-checks` | Siddharth Jiyani | Perumal Marimuthu |
 | [#29](https://github.com/Perumal100/PracticeMode/pull/29) Local practice-submission fixture and extension test | Import-to-submission quality coverage | `perumal/test-import-browser-fixture` | Perumal Marimuthu | Siddharth Jiyani |
 | [#30](https://github.com/Perumal100/PracticeMode/pull/30) Imported form through learner submission journey | Import, approval, catalog, autosave, reload, submission | `perumal/test-import-submission-journey` | Perumal Marimuthu | Siddharth Jiyani |
+| [#27](https://github.com/Perumal100/PracticeMode/pull/27) US-19: compare guided and independent practice attempts | US-19 | `feature/us-19-attempt-comparison` | Atheer Alajmi | Perumal Marimuthu, Rohan Aditya Ram |
+| [#31](https://github.com/Perumal100/PracticeMode/pull/31) US-21: save favourite practice forms | US-21 | `feature/us-21-form-favorites` | Kashvi Prawal | Siddharth Jiyani |
+| [#32](https://github.com/Perumal100/PracticeMode/pull/32) US-24: manage learner-reported form issues | US-24 | `feature/us-24-reviewer-issue-triage` | Rohan Aditya Ram | Kashvi Prawal, Atheer Alajmi |
+| [#34](https://github.com/Perumal100/PracticeMode/pull/34) Import PDF forms | US-25 (PDF forms) | `feature/pdf-form-import` | Siddharth Jiyani | Rohan Aditya Ram |
+| [#33](https://github.com/Perumal100/PracticeMode/pull/33) US-14: review answers before submitting, with a progress bar and time estimate | US-14 | `feature/review-screen-and-progress` | Siddharth Jiyani | |
 
 ## Reference
 
@@ -678,6 +710,8 @@ Paths have no trailing slash. Unsafe requests require the session cookies and `X
 | --- | --- | --- |
 | `GET` | `/api/forms?keyword=...&category=...` | Approved forms, newest first |
 | `GET` | `/api/forms/{formId}` | An approved form and its fields in position order; a replaced form returns `410` with `replacedBy` |
+| `GET` | `/api/favorites` | US-21: the learner's favourite forms that are still approved |
+| `PUT` / `DELETE` | `/api/forms/{formId}/favorite` | US-21: add an approved form to favourites (`201`, or `200` if already there) or remove it (`204`) |
 
 Catalog list is a plain array of `{id, title, status, categories}`; detail adds `fields: [{id, position, label, input_type, required, validation}]`. Empty results are `[]`. `category` may be repeated up to 10 times (`?category=Housing&category=Education`); a form matches when it has any selected category, ignoring case, and keyword and category filters combine. Blank/repeated/oversized keyword values, blank or oversized categories, and unknown filters return `400`. Missing forms return `404`; unapproved details return `403 FORM_NOT_APPROVED`. Reviewer/source metadata and unavailable guidance/options are omitted.
 
@@ -688,6 +722,7 @@ Catalog list is a plain array of `{id, title, status, categories}`; detail adds 
 | `POST` | `/api/attempts` | Start an attempt on an approved form; `201` |
 | `GET` | `/api/attempts/{attemptId}` | The owner's attempt with saved answers |
 | `PATCH` | `/api/attempts/{attemptId}/answers/{fieldId}` | Save one answer; `200` only after it is stored |
+| `GET` | `/api/attempts/{attemptId}/check` | US-14: the feedback the saved answers would get, without submitting; nothing is stored or counted |
 | `POST` | `/api/attempts/{attemptId}/completion` | Complete and receive validation feedback |
 
 Attempt creation accepts `{"formId":"<uuid>"}`. Optional `displayName` is accepted for the documented input contract but never selects, creates, or updates an identity; the authenticated session supplies ownership. Creation requires an approved form and creates exactly one progress record in the same transaction.

@@ -25,6 +25,7 @@ function setup(overrides = {}) {
     getAttempt: vi.fn().mockResolvedValue(attempt()),
     saveAnswer: vi.fn((attemptId, fieldId, value) => Promise.resolve({ fieldId, value, savedAt: '2026-11-03T10:00:00Z' })),
     completeAttempt: vi.fn().mockResolvedValue({ status: 'COMPLETED', completedAt: '2026-11-03T10:05:00Z', validationFeedback: [] }),
+    checkAttempt: vi.fn().mockResolvedValue({ validationFeedback: [] }),
     listMyAttempts: vi.fn().mockRejectedValue(new Error('offline')),
     debounceMs: 0,
     ...overrides,
@@ -33,7 +34,15 @@ function setup(overrides = {}) {
   return api;
 }
 
+// US-14: submitting always goes through the review step first.
+async function review() {
+  fireEvent.click(screen.getByRole('button', { name: 'Review answers' }));
+  await screen.findByRole('heading', { name: 'Review your answers' });
+  await waitFor(() => expect(screen.queryByText('Checking your answers…')).not.toBeInTheDocument());
+}
+
 async function submitAnyway() {
+  await review();
   fireEvent.click(screen.getByRole('button', { name: 'Submit attempt' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Submit anyway' }));
 }
@@ -113,6 +122,8 @@ describe('PracticeForm', () => {
     expect(api.saveAnswer).not.toHaveBeenCalled();
     await submitAnyway();
     await waitFor(() => expect(api.completeAttempt).toHaveBeenCalled());
+    // The review checks saved answers, so the queued save goes first.
+    expect(api.saveAnswer.mock.invocationCallOrder[0]).toBeLessThan(api.checkAttempt.mock.invocationCallOrder[0]);
     expect(api.saveAnswer.mock.invocationCallOrder[0]).toBeLessThan(api.completeAttempt.mock.invocationCallOrder[0]);
   });
 
@@ -141,9 +152,10 @@ describe('PracticeForm', () => {
   it('asks before submitting with required questions unanswered, and can be cancelled', async () => {
     const api = setup();
     await startPractice();
+    await review();
     fireEvent.click(screen.getByRole('button', { name: 'Submit attempt' }));
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('2 required questions unanswered');
-    fireEvent.click(screen.getByRole('button', { name: 'Keep answering' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep reviewing' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(api.completeAttempt).not.toHaveBeenCalled();
   });

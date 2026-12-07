@@ -14,3 +14,8 @@ export function completeAttempt(attemptId) {
 export function recordHintView(attemptId, fieldId) {
   return apiRequest(`/api/attempts/${encodeURIComponent(attemptId)}/hint-views`, { method: 'POST', body: { fieldId } });
 }
+
+// US-14: the feedback the saved answers would get, without submitting.
+export function checkAttempt(attemptId) {
+  return apiRequest(`/api/attempts/${encodeURIComponent(attemptId)}/check`);
+}

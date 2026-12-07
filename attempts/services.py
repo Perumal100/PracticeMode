@@ -99,6 +99,22 @@ def complete_attempt(learner, attempt_id):
         raise AttemptError("COMPLETION_FAILED", "The completion result could not be saved. Please retry.", 503) from None
 
 
+def check_attempt(learner, attempt_id):
+    """US-14: the feedback the saved answers would get if submitted now.
+
+    The same rules as completion, but nothing is stored or counted, so a
+    learner can review and correct answers before submitting.
+    """
+    try:
+        attempt = _owned_attempt(learner, attempt_id)
+        _open_for_answers(attempt)
+        fields = list(attempt.practice_form.fields.all())
+        answers = dict(attempt.answers.values_list("field_id", "value"))
+        return validation_feedback(fields, answers)
+    except DatabaseError:
+        raise AttemptError("CHECK_FAILED", "Your answers could not be checked. Please retry.", 503) from None
+
+
 def record_hint_view(learner, attempt_id, field_id):
     """Count one opened hint. The client sends this once per opening and never retries it."""
     try:

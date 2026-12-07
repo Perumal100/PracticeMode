@@ -1,5 +1,6 @@
 // Signed-in layout: a fixed sidebar on wide screens, a compact top bar on small ones.
 import { LogOut } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Brand } from './brand.jsx';
 
@@ -9,7 +10,22 @@ function initials(name) {
   return (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 }
 
+// The phone header is sticky, so anything else sticky on a page (such as the
+// practice progress bar) sits below it. Its height is 0 where it is hidden.
+function useHeaderHeight(ref) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => root.style.setProperty('--app-header-height', `${el.offsetHeight}px`));
+    observer.observe(el);
+    return () => { observer.disconnect(); root.style.removeProperty('--app-header-height'); };
+  }, [ref]);
+}
+
 export function AppShell({ user, nav, active, onNavigate, onSignOut, children }) {
+  const headerRef = useRef(null);
+  useHeaderHeight(headerRef);
   const navItems = nav.map((item) => {
     const Icon = item.icon;
     const current = item.key === active;
@@ -50,7 +66,7 @@ export function AppShell({ user, nav, active, onNavigate, onSignOut, children })
       </aside>
       </div>
 
-      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur lg:hidden">
+      <header ref={headerRef} className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Brand />
           <button type="button" onClick={onSignOut} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted">
