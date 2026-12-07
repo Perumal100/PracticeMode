@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     FormExtractionView,
+    PdfImportView,
     ReviewDecisionView,
     ReviewFieldDetailView,
     ReviewFieldListView,
@@ -24,4 +25,5 @@ urlpatterns = [
     path("review/forms/<uuid:form_id>/preview-check", ReviewPreviewCheckView.as_view(), name="review-preview-check"),
     path("review/notifications", ReviewNotificationListView.as_view(), name="review-notifications"),
     path("forms/extractions", FormExtractionView.as_view(), name="form-extraction"),
+    path("review/forms/pdf", PdfImportView.as_view(), name="review-pdf-import"),
 ]

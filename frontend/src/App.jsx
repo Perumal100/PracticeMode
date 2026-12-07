@@ -1,7 +1,7 @@
 // App shell: restores the session, then shows the workspace for the user's
 // role. The server enforces every permission; hiding screens is only a
 // convenience (Sprint 2, Rule 3).
-import { Activity, BarChart3, CalendarClock, ClipboardCheck, FileText, Flag, History, Inbox, LifeBuoy, Send, Star, Users } from 'lucide-react';
+import { Activity, BarChart3, CalendarClock, ClipboardCheck, FileText, FileUp, Flag, History, Inbox, LifeBuoy, Send, Star, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'sonner';
 import { AppShell } from '@/components/app-shell.jsx';
@@ -23,12 +23,13 @@ import PracticeHistory from './features/history/PracticeHistory.jsx';
 import RequestForm from './features/requests/RequestForm.jsx';
 import ReviewRequests from './features/requests/ReviewRequests.jsx';
 import PracticeForm from './features/practice/PracticeForm.jsx';
+import ImportPdf from './features/review/ImportPdf.jsx';
 import ReviewDetail from './features/review/ReviewDetail.jsx';
 import ReviewQueue from './features/review/ReviewQueue.jsx';
 import { navigate, useHashRoute } from './lib/useHashRoute.js';
 
 const HOME = { LEARNER: '/forms', FORM_REVIEWER: '/review', INSTRUCTOR: '/instructor' };
-const SECTION_ROLE = { forms: 'LEARNER', history: 'LEARNER', favorites: 'LEARNER', requests: 'LEARNER', sessions: 'LEARNER', intake: 'FORM_REVIEWER', instructors: 'FORM_REVIEWER', changes: 'FORM_REVIEWER', published: 'INSTRUCTOR', review: 'FORM_REVIEWER', insights: 'FORM_REVIEWER', instructor: 'INSTRUCTOR', progress: 'INSTRUCTOR' };
+const SECTION_ROLE = { forms: 'LEARNER', history: 'LEARNER', favorites: 'LEARNER', requests: 'LEARNER', sessions: 'LEARNER', intake: 'FORM_REVIEWER', import: 'FORM_REVIEWER', instructors: 'FORM_REVIEWER', changes: 'FORM_REVIEWER', published: 'INSTRUCTOR', review: 'FORM_REVIEWER', insights: 'FORM_REVIEWER', instructor: 'INSTRUCTOR', progress: 'INSTRUCTOR' };
 const NAV = {
   LEARNER: [
     { key: 'forms', path: '/forms', label: 'Practice forms', icon: FileText },
@@ -39,6 +40,7 @@ const NAV = {
   ],
   FORM_REVIEWER: [
     { key: 'review', path: '/review', label: 'Form review', icon: ClipboardCheck },
+    { key: 'import', path: '/import', label: 'Import a PDF', icon: FileUp },
     { key: 'intake', path: '/intake', label: 'Learner requests', icon: Inbox },
     { key: 'changes', path: '/changes', label: 'Change requests', icon: Flag },
     { key: 'instructors', path: '/instructors', label: 'Instructors', icon: Users },
@@ -111,6 +113,8 @@ export default function App({ getSession = defaultGetSession, signOut = defaultS
       page = <ManageInstructors status={route.query.status} onStatusChange={(status) => navigate(`/instructors?status=${status}`)} />;
     } else if (user.role === 'FORM_REVIEWER' && route.section === 'changes') {
       page = <ChangeRequests status={route.query.status} onStatusChange={(status) => navigate(`/changes?status=${status}`)} onOpenForm={(id) => navigate(`/review/${id}`)} />;
+    } else if (user.role === 'FORM_REVIEWER' && route.section === 'import') {
+      page = <ImportPdf onOpen={(id) => navigate(`/review/${id}`)} />;
     } else if (user.role === 'FORM_REVIEWER' && route.section === 'intake') {
       page = <ReviewRequests status={route.query.status} onStatusChange={(status) => navigate(`/intake?status=${status}`)} onOpenForm={(id) => navigate(`/review/${id}`)} />;
     } else if (user.role === 'FORM_REVIEWER' && route.section === 'insights') {
