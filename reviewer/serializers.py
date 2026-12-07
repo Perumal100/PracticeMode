@@ -203,6 +203,23 @@ class ExtractionRequestSerializer(serializers.Serializer):
         return fields
 
 
+class PdfImportRequestSerializer(serializers.Serializer):
+    """What the reviewer adds to an uploaded PDF. The questions come from the file."""
+
+    source_url = serializers.URLField(max_length=2048)
+    title = serializers.CharField(max_length=200, trim_whitespace=True, required=False, allow_blank=True)
+    # One form field per category, or a comma-separated list.
+    categories = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+    def validate_categories(self, value):
+        return [item.strip() for item in value.split(",") if item.strip()]
+
+    def validate_source_url(self, value):
+        if not value.lower().startswith(("https://", "http://")):
+            raise serializers.ValidationError("Link to the page or PDF on the official website.")
+        return value
+
+
 class NotificationSerializer(serializers.ModelSerializer):
     form_id = serializers.UUIDField(source="practice_form_id", read_only=True)
     form_title = serializers.CharField(source="practice_form.title", read_only=True)

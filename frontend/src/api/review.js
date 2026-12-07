@@ -80,3 +80,14 @@ export function approveDrafts(formId, fieldIds) {
 export function discardDrafts(formId) {
   return apiRequest(`/api/review/forms/${encodeURIComponent(formId)}/guidance/discard-drafts`, { method: 'POST', body: {} });
 }
+
+// Import a PDF form (often how government forms are published). The questions
+// are read from the file; the form then waits in the review queue.
+export function importPdfForm({ file, sourceUrl, title, categories }) {
+  const body = new FormData();
+  body.append('file', file);
+  body.append('source_url', sourceUrl);
+  if (title) body.append('title', title);
+  if (categories) body.append('categories', categories);
+  return apiRequest('/api/review/forms/pdf', { method: 'POST', body });
+}
