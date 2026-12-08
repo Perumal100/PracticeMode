@@ -29,7 +29,7 @@ Sprint 3 delivered the import, review and practice workflow (10 of the 16 MVP st
 
 | ID | Persona | Story | Status |
 | --- | --- | --- | --- |
-| US-15 | Learner | View a requested form's preparation or review status. | Done in Sprint 4: learners request a form by link and follow it from received to ready to practise |
+| US-15 | Learner | View a requested form's preparation or review status. | Done in Sprint 4: learners request a form by link and follow it from received to ready to practise. Later: a learner can send the blank PDF instead, and its questions become a practice copy awaiting review |
 | US-19 | Learner | Compare guided and independent attempts. | Done in Sprint 5: My practice compares a completed guided attempt with an independent one on the same form (issues and hints viewed) |
 | US-21 | Learner | Save favourite forms. | Done in Sprint 5: a star on each form and a Favourites page, kept on the learner's account |
 | US-24 | Form Reviewer | Track learner-reported form issues from investigation to resolution. | Done in Sprint 5: learners report a problem in a form or a question; reviewers investigate, resolve or decline it with a response |

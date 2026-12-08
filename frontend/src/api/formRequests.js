@@ -5,8 +5,14 @@ export function listMyRequests() {
   return apiRequest('/api/form-requests');
 }
 
-export function requestForm({ url, note }) {
-  return apiRequest('/api/form-requests', { method: 'POST', body: { url, note } });
+export function requestForm({ url, note, file }) {
+  if (!file) return apiRequest('/api/form-requests', { method: 'POST', body: { url, note } });
+  // A PDF form: its questions are read on the server and the file is not kept.
+  const body = new FormData();
+  body.append('file', file);
+  body.append('url', url);
+  body.append('note', note ?? '');
+  return apiRequest('/api/form-requests', { method: 'POST', body });
 }
 
 export function listReviewRequests(status) {

@@ -33,7 +33,7 @@ Every route is a hash route (`#/...`). Signed-in users only reach their own role
 | `#/favorites` | Learner | US-21 | `GET /api/favorites` |
 | `#/history`: My practice | Learner | US-19 (and learner accounts) | `GET /api/attempts` |
 | `#/sessions`: My sessions | Learner | US-03 | `GET /api/assistance-requests`, `POST .../cancel` |
-| `#/requests`: Request a form | Learner | US-15 | `GET`/`POST /api/form-requests` |
+| `#/requests`: Request a form | Learner | US-15 | `GET`/`POST /api/form-requests` (JSON for a link, multipart for a PDF form) |
 | `#/review`: form review dashboard | Form Reviewer | US-04, US-16 | `GET /api/review/forms?status=`, `GET /api/review/notifications` |
 | `#/review/<id>`: form inspection | Form Reviewer | US-04, US-10, US-17, US-09, US-12, US-18 | `GET`/`PATCH /api/review/forms/<id>`, the `/fields` routes, `POST .../preview-check`, guidance, AI draft and checklist routes, `POST .../decision`, `POST .../revisions`, `DELETE` |
 | `#/import`: Import a PDF | Form Reviewer | US-25 (PDF forms) | `POST /api/review/forms/pdf` |
@@ -55,6 +55,7 @@ Every route is a hash route (`#/...`). Signed-in users only reach their own role
   - after completion, a summary links each issue to its field, and the answers lock
 - **My practice:** every attempt, with **Continue** or the result, and a comparison of a guided attempt with an independent one on the same form (US-19).
 - **Form review:** counts by status, a "New imports" panel and a queue with status tabs. The inspection page has the source link (with a warning when it was unreachable), the field editor, a learner preview with **Check answers**, guidance and checklist editors, AI drafts, revise and delete, and approve or reject with confirmation.
+- **Request a form:** a **Web page link** / **PDF form** choice. With a PDF, the learner uploads the blank form and the link where it is published; the page reports how many questions were read, and the request is listed as "Being checked".
 - **Import a PDF:** upload a blank PDF form with its source link; the page shows how its questions were read before opening it in review.
 - **Practice insights:** counts only. Totals, attempts per day (7, 14 or 30 days), a per-form table, and for each form the questions learners miss most, by rule. No learner names or answers are requested or shown.
 - The open attempt for each form is also remembered in `localStorage` per learner (`attemptStore.js`), so reopening a form resumes it straight away.

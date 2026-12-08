@@ -44,6 +44,50 @@ describe('RequestForm (learner)', () => {
     expect(api.requestForm).not.toHaveBeenCalled();
   });
 
+  describe('with a PDF form', () => {
+    const pdfFile = (name = 'claim.pdf', size = 1000) => {
+      const file = new File(['%PDF-1.7'], name, { type: name.endsWith('.pdf') ? 'application/pdf' : 'text/plain' });
+      Object.defineProperty(file, 'size', { value: size });
+      return file;
+    };
+    const sendPdf = (file, url = 'https://agency.example.gov/forms/claim.pdf') => {
+      fireEvent.click(screen.getByRole('tab', { name: /PDF form/ }));
+      if (file) fireEvent.change(screen.getByLabelText('PDF form'), { target: { files: [file] } });
+      fireEvent.change(screen.getByLabelText('Link to where the PDF is published'), { target: { value: url } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+    };
+
+    it('sends the PDF with its link and says how many questions were read', async () => {
+      const { api } = setup({ requestForm: vi.fn().mockResolvedValue(mine({ state: 'AWAITING_REVIEW', pdfQuestions: 17, message: 'A practice copy was made and is waiting for a Form Reviewer to check it.' })) });
+      await screen.findByText('No requests yet');
+      const file = pdfFile();
+      sendPdf(file);
+      await waitFor(() => expect(api.requestForm).toHaveBeenCalledWith({ url: 'https://agency.example.gov/forms/claim.pdf', note: '', file }));
+      expect(await screen.findByText(/Your PDF was read: 17 questions/)).toBeVisible();
+      expect(screen.getByText('Being checked')).toBeVisible();
+      expect(screen.getByText(/Upload the blank form only/)).toBeVisible();
+    });
+
+    it('needs a PDF file of up to 4 MB', async () => {
+      const { api } = setup();
+      await screen.findByText('No requests yet');
+      sendPdf(null);
+      expect(screen.getByRole('alert')).toHaveTextContent('Choose the PDF form.');
+      sendPdf(pdfFile('notes.txt'));
+      expect(screen.getByRole('alert')).toHaveTextContent('Choose a PDF file.');
+      sendPdf(pdfFile('big.pdf', 5 * 1024 * 1024));
+      expect(screen.getByRole('alert')).toHaveTextContent('This PDF is larger than 4 MB.');
+      expect(api.requestForm).not.toHaveBeenCalled();
+    });
+
+    it('explains a PDF that could not be read and suggests sending the link', async () => {
+      setup({ requestForm: vi.fn().mockRejectedValue(new ApiError(422, 'SCANNED_PDF', 'x', { message: 'This PDF is a scanned image, so it has no fillable fields or text to read.' })) });
+      await screen.findByText('No requests yet');
+      sendPdf(pdfFile());
+      expect(await screen.findByRole('alert')).toHaveTextContent(/scanned image.*You can still send the link on its own/);
+    });
+  });
+
   it('offers a form that is already in the catalog instead', async () => {
     const { onOpenForm } = setup({ requestForm: vi.fn().mockRejectedValue(new ApiError(409, 'FORM_ALREADY_AVAILABLE', 'x', { formId: 'f7' })) });
     await screen.findByText('No requests yet');

@@ -1,4 +1,5 @@
 from django.db.models import Count
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -28,14 +29,27 @@ class LearnerFormRequestView(APIView):
         requests = FormRequest.objects.filter(learner=request.user).select_related("form__review_decision")
         return Response(LearnerFormRequestSerializer(requests, many=True).data)
 
+    parser_classes = [JSONParser, MultiPartParser]
+
     def post(self, request):
-        data = CreateFormRequestSerializer(data=request.data)
+        # A PDF form comes as multipart: the file, plus the link where it is published.
+        upload = request.FILES.get("file")
+        fields = {key: request.data[key] for key in request.data if key != "file"} if upload else request.data
+        data = CreateFormRequestSerializer(data=fields)
         data.is_valid(raise_exception=True)
+        pdf = None
+        if upload is not None:
+            if upload.size > services.PDF_MAX_BYTES:
+                return _error(services.RequestError("PDF_TOO_LARGE", "The PDF is larger than 4 MB. Upload a smaller copy of the form.", 413))
+            pdf = (upload.read(), upload.name)
         try:
-            created = services.create_request(request.user, clean_url(data.validated_data["url"]), data.validated_data["note"].strip())
+            created = services.create_request(request.user, clean_url(data.validated_data["url"]), data.validated_data["note"].strip(), pdf=pdf)
         except services.RequestError as error:
             return _error(error)
-        return Response(LearnerFormRequestSerializer(created).data, status=201)
+        body = LearnerFormRequestSerializer(created).data
+        if created.pdf_questions is not None:
+            body["pdfQuestions"] = created.pdf_questions
+        return Response(body, status=201)
 
 
 class ReviewFormRequestListView(APIView):

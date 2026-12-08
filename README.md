@@ -16,7 +16,7 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 | **Status** | All 16 MVP stories, the four stretch stories (US-15, US-19, US-21, US-24) and US-14 are merged into `main` through pull requests (see [Pull requests and reviews](#pull-requests-and-reviews)). |
 | **Live deployment** | **[practicemode-amber.vercel.app](https://practicemode-amber.vercel.app/)** (web app and API on Vercel, PostgreSQL on Neon; see [Deployment](#deployment)) |
 | **Stack** | Django 5.2 + Django REST Framework · React 18 + Vite + Tailwind CSS v4 (shadcn/ui components) · Chrome extension (Manifest V3) · Gemini and Groq for AI drafts · SQLite locally, PostgreSQL in production |
-| **Tests** | 336 backend · 215 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
+| **Tests** | 345 backend · 220 frontend · 28 extension unit · 30 extension end-to-end (Playwright) |
 
 ## Contents
 
@@ -36,6 +36,7 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 
 ## Latest updates
 
+- **Learners can send a PDF form:** on **Request a form**, a learner chooses **PDF form**, uploads the blank PDF with the link where it is published, and its questions become a practice copy awaiting review straight away. The file itself is not kept.
 - **Import PDF forms:** most government forms are PDFs, not web pages. A Form Reviewer uploads the blank PDF and its questions go to the review queue, read from its fillable fields or its page layout ([#34](https://github.com/Perumal100/PracticeMode/pull/34)).
 - **Review before submitting (US-14):** learners see all their answers and any problems on one page before they submit ([#33](https://github.com/Perumal100/PracticeMode/pull/33)).
 - **Progress and time left:** long forms show "Question N of M" and an estimate of the time left, based on past attempts ([#33](https://github.com/Perumal100/PracticeMode/pull/33)).
@@ -75,7 +76,7 @@ Each story reached `main` through its own pull request. Reviewers are listed und
 | **US-03** Request instructor help | Ask for a live session from the practice form and follow its status. | AC-01 request stored with the attempt and form · AC-02 confirmation and current status · AC-03 a missing time or note is named and nothing is created | [#9](https://github.com/Perumal100/PracticeMode/pull/9) | `assistance/tests/test_learner_requests.py`, `AssistancePanel.test.jsx` |
 | **US-05** Instructor requests | See waiting requests, accept one with meeting details, mark it completed or cancel it. | AC-01 queue with form and meeting details · AC-02 request details · AC-03 another instructor's accepted request returns `403` with no request data | [#13](https://github.com/Perumal100/PracticeMode/pull/13) | `assistance/tests/test_instructor_requests.py`, `Instructor.test.jsx` |
 | **US-22** Progress filters | Filter the attempts of learners whose request you accepted by unfinished attempts, repeated errors or frequent hint use. | AC-01 filters · AC-02 error and hint-view counts per attempt · AC-03 learners outside the instructor's scope are never listed; asking for one returns `403` | [#23](https://github.com/Perumal100/PracticeMode/pull/23), [#22](https://github.com/Perumal100/PracticeMode/pull/22) | `assistance/tests/test_progress.py`, `LearnerProgress.test.jsx` |
-| **US-15** (stretch) Request a form | Send the link to a form that is not in the catalog and follow it from received to ready to practise. | AC-01 current status shown · AC-02 an unapproved form is never shown as available · AC-03 a declined or rejected request explains why | [#15](https://github.com/Perumal100/PracticeMode/pull/15) | `form_requests/tests/test_form_requests.py`, `Requests.test.jsx` |
+| **US-15** (stretch) Request a form | Send the link to a form that is not in the catalog and follow it from received to ready to practise. | AC-01 current status shown · AC-02 an unapproved form is never shown as available · AC-03 a declined or rejected request explains why | [#15](https://github.com/Perumal100/PracticeMode/pull/15) | `form_requests/tests/test_form_requests.py`, `test_pdf_requests.py`, `Requests.test.jsx` |
 
 Also built in Sprint 4, as changes the team asked for during the sprint:
 
@@ -104,6 +105,7 @@ Also built in Sprint 5:
 | --- | --- | --- | --- |
 | Progress and time estimate | On forms with 6 or more questions, a bar shows "Question N of M" and the time left, from the median time per question in past completed attempts. | [#33](https://github.com/Perumal100/PracticeMode/pull/33) | `attempts/tests/test_review_and_timing.py`, `ReviewAndProgress.test.jsx` |
 | Import PDF forms | Upload a blank PDF form; questions are read from its fillable fields (with printed captions as labels) or its page layout, and wait for review. Scanned PDFs are refused. | [#34](https://github.com/Perumal100/PracticeMode/pull/34) | `reviewer/tests/test_pdf_import.py`, `ImportPdf.test.jsx` |
+| Learners request a PDF form | **Request a form** has a **Web page link** / **PDF form** choice. A learner's blank PDF is read the same way as a reviewer's import and becomes a practice copy awaiting review, linked to their request. | Pushed to `main` after the sprint | `form_requests/tests/test_pdf_requests.py`, `Requests.test.jsx`, `api/__tests__/formRequests.test.js` |
 | Automatic checks on pull requests | GitHub Actions runs the backend, frontend and extension tests on every pull request. | [#28](https://github.com/Perumal100/PracticeMode/pull/28) | `.github/workflows/tests.yml` |
 | Import-to-submission tests | A local fixture form and an end-to-end journey from extension import to learner submission. | [#29](https://github.com/Perumal100/PracticeMode/pull/29), [#30](https://github.com/Perumal100/PracticeMode/pull/30) | `Form_Scrapper_Extension/tests/`, `reviewer/tests/` |
 
@@ -138,7 +140,7 @@ Full list with priorities: [docs/product-backlog.md](docs/product-backlog.md).
   - a preparation checklist before starting, with every example marked as fictional (US-18)
   - **Help from an instructor:** ask for a live session about this attempt and follow it until it is booked (US-03)
 - **Form versions:** the version number and, after an update, what changed. A version the learner practised stays readable after it is replaced or removed.
-- **Request a form:** send the link to a form that is not in the catalog and follow its status (US-15).
+- **Request a form:** send the link to a form that is not in the catalog and follow its status (US-15). If the form is a PDF, choose **PDF form** and upload the blank PDF with the link where it is published (up to 4 MB): its questions are read at once, the same way as a reviewer's PDF import, and a practice copy waits for a Form Reviewer ("Being checked"). Only the questions are kept, never the file; a PDF that cannot be read is explained, and the link can still be sent on its own.
 - **Report a problem:** report a mistake in a practice form or one of its questions, and see the Form Reviewer's response (US-24).
 - **Submission and feedback:** submitted from the review page, which asks first when required questions are unanswered. Answers are checked against their field's type (email, phone, link, date, number, choice) and limits. Afterwards, a summary links each problem to its field, and the answers lock.
 
@@ -443,7 +445,7 @@ Field-level details are under [Reference: Data model](#data-model).
 | `reviewer/` | Extension and PDF import (`pdf_import.py`), review queue, notifications, decisions, corrections, versions, `seed_demo` | US-04, US-10, US-16, US-17, US-25 |
 | `guidance/` | Hints, translations and preparation checklists, `seed_guidance` | US-09, US-12, US-18 |
 | `assistance/` | Assistance requests and instructor progress, `seed_demo_assistance` | US-03, US-05, US-22 |
-| `form_requests/` | Learner requests for new forms | US-15 |
+| `form_requests/` | Learner requests for new forms, by link or with a PDF | US-15 |
 | `instructors/` | Instructor accounts and approval, default meeting links, form change requests from instructors and learners | US-05 (supporting), US-24 |
 | `api/index.py`, `vercel.json` | Vercel entry point and routing for the live deployment | |
 | `.github/workflows/tests.yml` | Pull-request checks: backend, frontend and extension tests | |
@@ -591,7 +593,7 @@ Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use
 11. **US-18, US-12, US-09:** the housing form shows "Before you start" with fictional examples. Open a hint, then switch the guidance language to Español (translated) and to हिन्दी (named as unavailable; the original guidance is shown). The typed answer stays.
 12. **US-03:** press **Ask an instructor** with nothing filled in (both missing details are named), then send a time and a note.
 13. **US-05, US-22:** as the instructor, open the request, try to accept without meeting details (refused), then accept it. **View this learner's progress**, then filter **Frequent hint use**. A second instructor account opening the same request gets "not available to you".
-14. **US-15:** as the learner, **Request a form** with a page link. As the reviewer, **Learner requests** shows it; link it to a form, and the learner's request shows **Ready to practise**.
+14. **US-15:** as the learner, **Request a form** with a page link. As the reviewer, **Learner requests** shows it; link it to a form, and the learner's request shows **Ready to practise**. Then choose **PDF form**, upload the IRS W-4 (https://www.irs.gov/pub/irs-pdf/fw4.pdf) with that link: the page says how many questions were read, the request shows **Being checked**, and the reviewer finds the new form in the review queue.
 15. **Versions and deletion:** as the reviewer, revise the housing form, add a question and approve. The learner's old attempt shows "Version 1, since updated", and the new version's history lists the new question. Delete the course form: because demo learners practised it, it is withdrawn, and the learner's request now says it was removed.
 
 **Sprint 5 additions:**
@@ -605,8 +607,8 @@ Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use
 ## Testing
 
 ```bash
-.venv/bin/python manage.py test                     # 336 backend tests
-(cd frontend && npm test)                           # 215 frontend tests (Vitest + Testing Library)
+.venv/bin/python manage.py test                     # 345 backend tests
+(cd frontend && npm test)                           # 220 frontend tests (Vitest + Testing Library)
 (cd Form_Scrapper_Extension && npx playwright install chromium && npm test)   # 28 unit + 30 end-to-end
 ```
 
@@ -813,13 +815,13 @@ Accepting a help request (`PATCH /api/assistance-requests/{id}/schedule`) now ta
 
 | Method | Path | Caller | Purpose |
 | --- | --- | --- | --- |
-| `POST` | `/api/form-requests` | Learner | `{url, note?}`; `201`. Only `http`/`https` links. A page already published returns `409 FORM_ALREADY_AVAILABLE` with `formId`; the same learner asking again while it is open returns `409 REQUEST_ALREADY_OPEN` |
+| `POST` | `/api/form-requests` | Learner | `{url, note?}`; `201`. Or multipart with `file` (a blank PDF, up to 4 MB), `url` (where the PDF is published) and `note`: the questions are read like `POST /api/review/forms/pdf` and a form awaiting review is created and linked (`state` `AWAITING_REVIEW`, plus `pdfQuestions`); the file is not stored. If a copy from that link already awaits review, the request is linked to it without reading the PDF. PDF errors match the reviewer import (`400 NOT_A_PDF`, `413 PDF_TOO_LARGE`, `422 SCANNED_PDF` and others) and create nothing. Only `http`/`https` links. A page already published returns `409 FORM_ALREADY_AVAILABLE` with `formId`; the same learner asking again while it is open returns `409 REQUEST_ALREADY_OPEN` |
 | `GET` | `/api/form-requests` | Learner | Own requests with `state` (`RECEIVED`, `AWAITING_REVIEW`, `AVAILABLE`, `NOT_AVAILABLE`), `message` and, when available, the current version's `formId` |
 | `GET` | `/api/review/form-requests?status=` | Form Reviewer | Requests with `requestCount` for the same page; no learner details |
 | `POST` | `/api/review/form-requests/{requestId}/link` | Form Reviewer | `{formId}` links every open request for that page to a form awaiting review or approved |
 | `POST` | `/api/review/form-requests/{requestId}/decline` | Form Reviewer | `{reason}` declines every open request for that page; learners see the reason |
 
-Requests are matched by page: scheme, host and path, ignoring the query string, fragment and a trailing slash. An import through `POST /api/forms/extractions` links the open requests for its page.
+Requests are matched by page: scheme, host and path, ignoring the fragment and a trailing slash. An import through `POST /api/forms/extractions` links the open requests for its page.
 
 #### Form review and import (US-04, US-10, US-16, US-17, US-25, PDF import)
 
