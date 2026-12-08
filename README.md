@@ -481,6 +481,7 @@ flowchart LR
 | `api/index.py` | Exposes Django's WSGI application to Vercel's Python runtime. Django still sees the original path, so `practicemode/urls.py` routes it as usual. |
 | `.vercelignore` | Keeps the extension, local databases, `.env` files and `node_modules` out of the upload. |
 | `.python-version` | Python 3.12 for the function. |
+| `requirements.txt` | Installed into the function on every deploy, including `pypdf` and `pdfminer.six` for PDF import. A Vercel function accepts request bodies up to 4.5 MB, which is why PDF uploads are limited to 4 MB. |
 
 Production environment variables (set in the Vercel project, never committed):
 
@@ -683,7 +684,7 @@ Every branch reached `main` through a pull request. **Sprint 3**, in merge order
 | [#31](https://github.com/Perumal100/PracticeMode/pull/31) US-21: save favourite practice forms | US-21 | `feature/us-21-form-favorites` | Kashvi Prawal | Siddharth Jiyani |
 | [#32](https://github.com/Perumal100/PracticeMode/pull/32) US-24: manage learner-reported form issues | US-24 | `feature/us-24-reviewer-issue-triage` | Rohan Aditya Ram | Kashvi Prawal, Atheer Alajmi |
 | [#34](https://github.com/Perumal100/PracticeMode/pull/34) Import PDF forms | US-25 (PDF forms) | `feature/pdf-form-import` | Siddharth Jiyani | Rohan Aditya Ram |
-| [#33](https://github.com/Perumal100/PracticeMode/pull/33) US-14: review answers before submitting, with a progress bar and time estimate | US-14 | `feature/review-screen-and-progress` | Siddharth Jiyani | |
+| [#33](https://github.com/Perumal100/PracticeMode/pull/33) US-14: review answers before submitting, with a progress bar and time estimate | US-14 | `feature/review-screen-and-progress` | Siddharth Jiyani | Perumal Marimuthu |
 
 ## Reference
 
