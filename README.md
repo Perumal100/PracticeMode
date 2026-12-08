@@ -52,7 +52,7 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 
 | Story | What a user can do | Acceptance criteria covered | Key commits | Tests |
 | --- | --- | --- | --- | --- |
-| **US-01** Role-based access | Learners sign in with only a display name; reviewers and instructors sign in with a username and password and land in their own workspace. | AC-01 role workspace · AC-02 bad credentials refused (`401`, no data) · AC-03 a learner is refused reviewer routes (`403`) and redirected in the UI | `38fc4b4` `9359f7a` `5898d35` | `accounts/tests/test_authentication.py`, `SignIn.test.jsx`, `App.test.jsx` |
+| **US-01** Role-based access | Learners sign in (with only a display name in Sprint 3; with an account since Sprint 4); reviewers and instructors sign in with a username and password and land in their own workspace. | AC-01 role workspace · AC-02 bad credentials refused (`401`, no data) · AC-03 a learner is refused reviewer routes (`403`) and redirected in the UI | `38fc4b4` `9359f7a` `5898d35` | `accounts/tests/test_authentication.py`, `SignIn.test.jsx`, `App.test.jsx` |
 | **US-02** Search the catalog | Search approved forms by keyword and several categories at once. | AC-01 keyword · AC-02 multiple categories (any match) · AC-03 clear no-results message; unapproved forms never listed | `38fc4b4` `6ab1b63` `69ef97a` `5898d35` | `catalog/tests/test_forms.py`, `Catalog.test.jsx` |
 | **US-04** Review queue | See imported forms by status and inspect every extracted field's label, type, required flag and rules. | AC-01 pending queue · AC-02 field preview · AC-03 non-reviewers get `401`/`403` with no form data | `a8c9348` `5898d35` `f29391b` | `reviewer/tests/test_review_api.py`, `Review.test.jsx` |
 | **US-08** Autosave | Each answer saves as the learner types; "Saved ✓" appears only after the server confirms; reopening the form restores the answers. | AC-01 save on change · AC-02 resume · AC-03 a failed save says "Not saved" with Retry | `b5c677d` `7263f4f` `1ab6a6c` `38fc4b4` `0b9dd5b` | `attempts/tests/test_attempt_api.py`, `useAutosave.test.jsx`, `useResumeAttempt.test.jsx`, `PracticeForm.test.jsx` |
@@ -140,7 +140,7 @@ Full list with priorities: [docs/product-backlog.md](docs/product-backlog.md).
 - **Form versions:** the version number and, after an update, what changed. A version the learner practised stays readable after it is replaced or removed.
 - **Request a form:** send the link to a form that is not in the catalog and follow its status (US-15).
 - **Report a problem:** report a mistake in a practice form or one of its questions, and see the Form Reviewer's response (US-24).
-- **Submission and feedback:** asks before submitting with required questions unanswered. Answers are checked against their field's type (email, phone, link, date, number, choice) and limits. Afterwards, a summary links each problem to its field, and the answers lock.
+- **Submission and feedback:** submitted from the review page, which asks first when required questions are unanswered. Answers are checked against their field's type (email, phone, link, date, number, choice) and limits. Afterwards, a summary links each problem to its field, and the answers lock.
 
 ### For Form Reviewers
 - **Import a PDF form:** government forms are usually published as PDFs, not web pages. A reviewer uploads the blank PDF (up to 4 MB) with a link to where it is published, and its questions go to the review queue like an extension import (`POST /api/review/forms/pdf`). Nothing is fetched by the server and no OCR or paid service is used; it relies on two free libraries, pypdf and pdfminer.six. The questions are read, best source first:
@@ -438,14 +438,15 @@ Field-level details are under [Reference: Data model](#data-model).
 | Path | What it holds | Stories |
 | --- | --- | --- |
 | `accounts/` | Staff and learner sign-in, sessions, role checks | US-01 |
-| `catalog/` | Learner search of approved forms | US-02 |
-| `attempts/` | Practice attempts, autosaved answers, completion feedback, progress counters, reviewer analytics, `seed_demo_activity` | US-08, US-11, US-26 |
-| `reviewer/` | Import endpoint, review queue, notifications, decisions, corrections, `seed_demo` | US-04, US-10, US-16, US-17, US-25 |
+| `catalog/` | Learner search of approved forms, favourites | US-02, US-21 |
+| `attempts/` | Practice attempts, autosaved answers, the check before submitting, completion feedback, progress counters, time estimates (`timing.py`), practice history with the guided/independent comparison, reviewer analytics, `seed_demo_activity` | US-08, US-11, US-14, US-19, US-26 |
+| `reviewer/` | Extension and PDF import (`pdf_import.py`), review queue, notifications, decisions, corrections, versions, `seed_demo` | US-04, US-10, US-16, US-17, US-25 |
 | `guidance/` | Hints, translations and preparation checklists, `seed_guidance` | US-09, US-12, US-18 |
 | `assistance/` | Assistance requests and instructor progress, `seed_demo_assistance` | US-03, US-05, US-22 |
 | `form_requests/` | Learner requests for new forms | US-15 |
-| `instructors/` | Instructor accounts and approval, default meeting links, form change requests | US-05 (supporting) |
+| `instructors/` | Instructor accounts and approval, default meeting links, form change requests from instructors and learners | US-05 (supporting), US-24 |
 | `api/index.py`, `vercel.json` | Vercel entry point and routing for the live deployment | |
+| `.github/workflows/tests.yml` | Pull-request checks: backend, frontend and extension tests | |
 | `practicemode/` | Django settings, URL routing, `.env` loader | |
 | `frontend/` | React web app ([frontend/README.md](frontend/README.md)) | all screens |
 | `Form_Scrapper_Extension/` | Chrome extension ([its README](Form_Scrapper_Extension/README.md)) | US-25 |
@@ -578,10 +579,10 @@ Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use
 2. **US-16, US-04:** the reviewer signs in, sees the new import in "New imports", and opens it.
 3. **US-10:** the reviewer opens the source, compares the fields, corrects a field and the title, and adds categories. **Preview form** shows the result as learners will see it; typing `sfnifj` into a link field and pressing **Check answers** shows the same error a learner would get.
 4. **US-17:** the reviewer approves the form, then rejects a demo form (first without a reason, which is refused, then with one).
-5. **US-01:** in a private window, a learner signs in with only a display name. Opening `#/review` sends them back to their catalog.
+5. **US-01:** in a private window, a learner creates an account and signs in. Opening `#/review` sends them back to their catalog.
 6. **US-02:** the learner filters by category and keyword; a search with no matches shows a message.
 7. **US-11, US-08:** the learner starts the form, types answers ("Saved ✓"), reloads the page, and the answers come back.
-8. **US-26:** the learner submits with a bad email and a missing required answer. Feedback appears under those fields, and the answers lock.
+8. **US-14, US-26:** the learner presses **Review answers** with a bad email and a missing required answer. The review page marks both; **Edit** fixes one, then **Submit attempt** submits. Feedback for what is left appears under those fields, and the answers lock.
 9. **Practice insights:** back as the reviewer, open **Practice insights**. The learner's attempt is counted without their name. Open the form to see which questions were missed. Run `seed_demo_activity` beforehand for a fuller chart.
 
 **Sprint 4 additions** (run `seed_guidance`, `seed_demo_activity` and `seed_demo_assistance` first):
@@ -592,6 +593,14 @@ Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use
 13. **US-05, US-22:** as the instructor, open the request, try to accept without meeting details (refused), then accept it. **View this learner's progress**, then filter **Frequent hint use**. A second instructor account opening the same request gets "not available to you".
 14. **US-15:** as the learner, **Request a form** with a page link. As the reviewer, **Learner requests** shows it; link it to a form, and the learner's request shows **Ready to practise**.
 15. **Versions and deletion:** as the reviewer, revise the housing form, add a question and approve. The learner's old attempt shows "Version 1, since updated", and the new version's history lists the new question. Delete the course form: because demo learners practised it, it is withdrawn, and the learner's request now says it was removed.
+
+**Sprint 5 additions:**
+
+16. **PDF import:** as the reviewer, open **Import a PDF**, upload the IRS W-9 (https://www.irs.gov/pub/irs-pdf/fw9.pdf) with that link as the source. The report shows 17 questions read from its fillable fields; **Open in review** shows them, with the tax classification as one choice question. Approve it.
+17. **Progress and time left:** as the learner, open the W-9 (or another form with 6 or more questions). The bar at the top shows "Question N of M" and the time left, and stays in view while scrolling.
+18. **US-21:** star the form in the catalog; it appears under **Favourites**.
+19. **US-24:** on the practice form, **Report a problem** with one question. As the reviewer, **Change requests** lists it as from a learner; investigate, then resolve it with a response, which the learner sees.
+20. **US-19:** on the same form, submit one attempt whose help request the instructor marked completed, and one without help. **My practice** compares their issues and hints viewed.
 
 ## Testing
 
@@ -635,6 +644,8 @@ The tests use SQLite and mock the AI services, so CI needs no database or API ke
 | Instructor accounts are created by an administrator | Instructors request their own account, which a Form Reviewer approves; reviewers can also add, remove and restore instructors | Requested in Sprint 4. Approval keeps self-registration from opening learner requests and progress to anyone |
 | Accepting a request stores free-text meeting details (API-17) | A meeting link (the instructor's default, changeable per session) plus an optional note, and a history of every step | Requested in Sprint 4 so learners always get a link to join, and both sides have a record of their sessions |
 | Forms are approved or rejected, never deleted | Reviewers can delete a form; one with learner attempts gets the new `WITHDRAWN` status instead | Keeps learners' results while taking the form out of use |
+| Forms are imported only from web pages, through the extension (US-25) | Form Reviewers can also upload a blank PDF form; questions are read from its fillable fields or page layout, and wait for review like an extension import | Most government forms are published as PDFs, not web pages |
+| US-14 answer-review screen out of scope (Sprint 1) | Built in Sprint 5: learners submit from a review page | Lets learners catch mistakes before the attempt locks; it reuses the submission checks without storing anything |
 | Supported input types include RADIO and FILE | Radio groups import as choice lists; file fields are reported and skipped | File uploads (PDF/DOCX checks) are in the backlog |
 
 ## Team
@@ -733,7 +744,7 @@ Catalog list is a plain array of `{id, title, status, categories}`; detail adds 
 | `POST` | `/api/attempts` | Start an attempt on an approved form; `201` |
 | `GET` | `/api/attempts/{attemptId}` | The owner's attempt with saved answers |
 | `PATCH` | `/api/attempts/{attemptId}/answers/{fieldId}` | Save one answer; `200` only after it is stored |
-| `GET` | `/api/attempts/{attemptId}/check` | US-14: the feedback the saved answers would get, without submitting; nothing is stored or counted |
+| `GET` | `/api/attempts/{attemptId}/check` | US-14: `{validationFeedback}` the saved answers would get, without submitting; nothing is stored or counted. A completed attempt returns `409` |
 | `POST` | `/api/attempts/{attemptId}/completion` | Complete and receive validation feedback |
 
 Attempt creation accepts `{"formId":"<uuid>"}`. Optional `displayName` is accepted for the documented input contract but never selects, creates, or updates an identity; the authenticated session supplies ownership. Creation requires an approved form and creates exactly one progress record in the same transaction.
@@ -761,11 +772,11 @@ Completion accepts no body. Policy A follows DD-05/API-16: the first successful 
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/attempts` | The learner's own attempts, newest first: `{id, formId, formTitle, formStatus, formVersion, status, startedAt, lastSavedAt, completedAt, answeredCount, issueCount}`. No answers |
+| `GET` | `/api/attempts` | The learner's own attempts, newest first: `{id, formId, formTitle, formStatus, formVersion, status, startedAt, lastSavedAt, completedAt, answeredCount, issueCount, isGuided, hintViewCount}`. `isGuided` is true when the attempt had a completed instructor session (US-19). No answers |
 | `POST` | `/api/attempts/{attemptId}/hint-views` | `{"fieldId"}` counts one opened hint (US-12, used by US-22). `404` when the field has no hint, `409` after submission |
 | `GET` | `/api/forms/{formId}/versions` | Published versions, newest first: `{id, version, title, status, publishedAt, fieldCount, current, changes: {added, removed, changed}}` |
 
-The form detail (`GET /api/forms/{formId}`) now also returns `version`, `replaced_by`, `guidance_languages`, `checklist` (`[{position, description, fictional_example}]`, empty when none was defined), and on each field `hints` (`[{language_code, text}]`) and `translations` (`[{language_code, translated_label, guidance_text}]`). A learner who practised a version that was later replaced or withdrawn can still read it (`200`, status `SUPERSEDED` or `WITHDRAWN`); anyone else gets `410 FORM_REPLACED` or `410 FORM_REMOVED`. Saving or submitting an attempt on a withdrawn form returns `409 FORM_REMOVED`.
+The form detail (`GET /api/forms/{formId}`) now also returns `time_estimate` (`{seconds_per_question, based_on_attempts, scope}` with scope `form` or `all`, or `null` until 3 completed attempts exist; Sprint 5), `version`, `replaced_by`, `guidance_languages`, `checklist` (`[{position, description, fictional_example}]`, empty when none was defined), and on each field `hints` (`[{language_code, text}]`) and `translations` (`[{language_code, translated_label, guidance_text}]`). A learner who practised a version that was later replaced or withdrawn can still read it (`200`, status `SUPERSEDED` or `WITHDRAWN`); anyone else gets `410 FORM_REPLACED` or `410 FORM_REMOVED`. Saving or submitting an attempt on a withdrawn form returns `409 FORM_REMOVED`.
 
 #### Assistance and progress (US-03, US-05, US-22)
 
@@ -810,7 +821,7 @@ Accepting a help request (`PATCH /api/assistance-requests/{id}/schedule`) now ta
 
 Requests are matched by page: scheme, host and path, ignoring the query string, fragment and a trailing slash. An import through `POST /api/forms/extractions` links the open requests for its page.
 
-#### Form review and import (US-04, US-10, US-16, US-17, US-25)
+#### Form review and import (US-04, US-10, US-16, US-17, US-25, PDF import)
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -832,7 +843,7 @@ Requests are matched by page: scheme, host and path, ignoring the query string, 
 | `POST` | `/api/review/forms/{formId}/decision` | `{"decision": "APPROVE"}` or `{"decision": "REJECT", "rejection_reason": "..."}` |
 | `GET` | `/api/review/notifications` | Notifications for forms awaiting review |
 | `POST` | `/api/forms/extractions` | Import an extracted form for review (used by the browser extension) |
-| `POST` | `/api/review/forms/pdf` | Import a PDF form for review: multipart `file` (PDF, up to 4 MB), `source_url`, optional `title` and `categories` (comma-separated). Returns the form and an `import_report` (method, pages, questions, label sources, skipped fields). 422 with `SCANNED_PDF`, `NO_QUESTIONS_FOUND`, `ENCRYPTED_PDF` or `UNREADABLE_PDF` when it cannot be read |
+| `POST` | `/api/review/forms/pdf` | Import a PDF form for review: multipart `file` (PDF, up to 4 MB), `source_url`, optional `title` and `categories` (comma-separated). Returns the form and an `import_report` (method, pages, questions, label sources, skipped fields). `400 NOT_A_PDF`, `413 PDF_TOO_LARGE`, and `422` with `SCANNED_PDF`, `NO_QUESTIONS_FOUND`, `ENCRYPTED_PDF`, `TOO_MANY_PAGES` (over 60 pages) or `UNREADABLE_PDF` when it cannot be read. Like the extension import, a source already awaiting review returns `409 DUPLICATE_PENDING_IMPORT` |
 | `GET` | `/api/review/analytics?days=14` | Practice totals, attempts per day (`days` is 7, 14 or 30) and per-form counts |
 | `GET` | `/api/review/analytics/forms/{formId}` | One form's counts and, per question, how many submissions got feedback and for which rule |
 
@@ -886,10 +897,12 @@ Sprint 4 adds three apps:
 
 - `guidance`: `Hint` and `Translation` (one per field and language; a missing row means no guidance, never invented text) and `ChecklistItem` (one per form and position). Form Reviewers write them on the review page; `seed_guidance` adds demo content. Revising a form copies its guidance.
 - `assistance`: `AssistanceRequest` (attempt, learner, optional instructor, requested slot, note, status, meeting details). Database constraints allow one open request per attempt, require an instructor and meeting details when `SCHEDULED`, and keep `REQUESTED` rows unassigned.
-- `instructors`: `InstructorProfile` (one per instructor: default meeting link, organisation, status `PENDING`/`ACTIVE`/`DECLINED`/`REMOVED`, who decided and when) and `FormChangeRequest` (form, optional question with its label kept as text, instructor, description, status, the reviewer's answer). `AssistanceRequest` gains `meeting_link`, and `AssistanceEvent` records each step of a request.
+- `instructors`: `InstructorProfile` (one per instructor: default meeting link, organisation, status `PENDING`/`ACTIVE`/`DECLINED`/`REMOVED`, who decided and when) and `FormChangeRequest` (form, optional question with its label kept as text, the reporter and their role (`INSTRUCTOR` or `LEARNER`, Sprint 5), description, status `OPEN`/`INVESTIGATING`/`RESOLVED`/`DECLINED`, the reviewer's answer). `AssistanceRequest` gains `meeting_link`, and `AssistanceEvent` records each step of a request.
 - `form_requests`: `FormRequest` (learner, URL, page key, note, status `OPEN`/`LINKED`/`DECLINED`, optional form, decline reason). Deleting a form clears the link.
 
 `PracticeForm.status` gains `WITHDRAWN`.
+
+Sprint 5 adds `catalog.FavoriteForm` (learner, form, created time; one per learner and form, migration `catalog.0001`) and changes `FormChangeRequest` for learner reports (migration `instructors.0002`). The review screen, time estimate, attempt comparison and PDF import need no new tables.
 
 Role/ownership, field-to-form consistency, and completed-attempt immutability are enforced by API permissions and transactional services, not by cross-table SQL checks. Other modules must preserve these invariants when writing directly. Form definitions/fields must not be structurally changed underneath existing attempts; publish a new form record for such changes. Form-status changes block new attempts but do not remove an existing owner's saved work.
 
