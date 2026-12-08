@@ -212,8 +212,8 @@ flowchart TB
         direction LR
         subgraph SPA["React 18 web app · Vite · Tailwind v4 · shadcn/ui"]
             direction TB
-            F1["Learner screens<br/>catalog · practice · history<br/>requests · assistance"]
-            F2["Reviewer screens<br/>review · guidance + AI drafts<br/>insights · instructors"]
+            F1["Learner screens<br/>catalog · favourites · practice + review<br/>history + comparison · requests<br/>assistance · problem reports"]
+            F2["Reviewer screens<br/>review · PDF import · guidance + AI drafts<br/>insights · instructors · change requests"]
             F3["Instructor screens<br/>help queue · progress<br/>forms · change requests"]
             HK["Hooks<br/>useAutosave · useResumeAttempt"]
             AC["api/client.js<br/>fetch · session cookie · X-CSRFToken"]
@@ -246,12 +246,12 @@ flowchart TB
         subgraph APPS["Domain apps"]
             direction LR
             A1["accounts<br/>sign-in · register · roles"]
-            A2["catalog<br/>approved forms · search"]
-            A3["attempts<br/>autosave · validation<br/>feedback · analytics"]
-            A4["reviewer<br/>import · queue · decisions<br/>corrections · versions"]
+            A2["catalog<br/>approved forms · search<br/>favourites"]
+            A3["attempts<br/>autosave · validation · pre-submit check<br/>feedback · time estimate · analytics"]
+            A4["reviewer<br/>extension + PDF import · queue<br/>decisions · corrections · versions"]
             A5["guidance<br/>hints · translations<br/>checklist · ai.py"]
             A6["assistance<br/>help requests · events<br/>progress filters"]
-            A7["instructors<br/>profiles · approval<br/>change requests"]
+            A7["instructors<br/>profiles · approval<br/>change requests + learner reports"]
             A8["form_requests<br/>learner form requests"]
         end
         LAYER --> APPS
@@ -306,7 +306,7 @@ A form only reaches learners after a Form Reviewer approves it. Revising a publi
 
 ```mermaid
 stateDiagram-v2
-    [*] --> AWAITING_REVIEW: extension import
+    [*] --> AWAITING_REVIEW: extension or PDF import
     AWAITING_REVIEW --> AWAITING_REVIEW: reviewer corrects fields, writes or approves guidance
     AWAITING_REVIEW --> APPROVED: approve
     AWAITING_REVIEW --> REJECTED: reject with a reason
@@ -344,7 +344,15 @@ sequenceDiagram
         API-->>Web: 200 savedAt
         Web-->>Learner: "Saved ✓"
     end
-    Learner->>Web: Submit
+    Learner->>Web: Review answers
+    Web->>API: GET /api/attempts/{id}/check
+    API->>DB: validate saved answers (nothing stored)
+    API-->>Web: 200 validationFeedback
+    Web-->>Learner: every answer on one page, problems marked
+    opt edit an answer
+        Learner->>Web: Edit, change it, review again
+    end
+    Learner->>Web: Submit attempt
     Web->>API: POST /api/attempts/{id}/completion
     API->>DB: validate saved answers, store feedback, lock
     API-->>Web: 200 validationFeedback per field
@@ -390,7 +398,9 @@ erDiagram
     ASSISTANCE_REQUEST ||--o{ ASSISTANCE_EVENT : history
     USER ||--o{ FORM_REQUEST : "asks for a form"
     FORM_REQUEST }o--o| PRACTICE_FORM : "linked to"
-    USER ||--o{ FORM_CHANGE_REQUEST : reports
+    USER ||--o{ FORM_CHANGE_REQUEST : "reports (instructor or learner)"
+    USER ||--o{ FAVORITE_FORM : "keeps (learners)"
+    FAVORITE_FORM }o--|| PRACTICE_FORM : favourite
     FORM_CHANGE_REQUEST }o--|| PRACTICE_FORM : about
 
     PRACTICE_FORM {
