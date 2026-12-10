@@ -30,6 +30,7 @@ CS-GY 6063 Software Engineering I · Section I2 · Group I2-4 · Fall 2026
 - [Departures from the Sprint 2 design](#departures-from-the-sprint-2-design)
 - [Team](#team)
 - [Pull requests and reviews](#pull-requests-and-reviews)
+- [AI-use disclosure](#ai-use-disclosure)
 - [Latest updates](#latest-updates)
 - [Reference: API, validation rules, data model, configuration](#reference)
 - [More documentation](#more-documentation)
@@ -708,6 +709,10 @@ Every branch reached `main` through a pull request. **Sprint 3**, in merge order
 | [#32](https://github.com/Perumal100/PracticeMode/pull/32) US-24: manage learner-reported form issues | US-24 | `feature/us-24-reviewer-issue-triage` | Rohan Aditya Ram | Kashvi Prawal, Atheer Alajmi |
 | [#34](https://github.com/Perumal100/PracticeMode/pull/34) Import PDF forms | US-25 (PDF forms) | `feature/pdf-form-import` | Siddharth Jiyani | Rohan Aditya Ram |
 | [#33](https://github.com/Perumal100/PracticeMode/pull/33) US-14: review answers before submitting, with a progress bar and time estimate | US-14 | `feature/review-screen-and-progress` | Siddharth Jiyani | Perumal Marimuthu |
+
+## AI-use disclosure
+
+The team used an AI assistant (Claude and ChatGPT) to reorganise our draft user stories into the required template, to help word acceptance criteria in Given / When / Then form, to check the document against the assignment checklist, and for grammar. A recording of our team meeting was transcribed automatically. The project idea, scope decisions, personas, and priorities are the team's own, and every story was read, edited, and agreed by its author and a reviewing teammate.
 
 ## Reference
 
