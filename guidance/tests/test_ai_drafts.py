@@ -6,7 +6,6 @@ import re
 import urllib.error
 from unittest.mock import patch
 
-from django.test import override_settings
 
 from guidance import ai
 from guidance.models import Hint, Translation
