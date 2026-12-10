@@ -576,6 +576,15 @@ npm run dev
 
 Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use a private window for the learner so the two sessions stay separate. Learner passwords cannot be recovered without an email address; an administrator can set a new one with `changepassword`.
 
+### Setup verification
+
+The Getting started steps were followed from a fresh clone of `v1.0.0` (before the README-only AI-use disclosure commit):
+
+| Tested by | Date | OS / environment | Steps followed | Result | Issues fixed |
+| --- | --- | --- | --- | --- | --- |
+| Siddharth Jiyani (scripted run) | Dec 9, 2026 | macOS, Python 3.12, Node.js 22 | Steps 1 and 2: venv, pip install, `cp .env.example .env`, migrate, `seed_demo`, `seed_guidance`, staff accounts, runserver, `npm ci`, `npm run build`, plus all three test suites | Worked. Signing in as reviewer returned both demo forms. 345 backend, 220 frontend and 28 extension unit tests passed. The 30 Playwright tests were not run on this machine. | None needed |
+| Perumal Marimuthu | Dec 9, 2026 | Windows 11, Python 3.12, Node.js 22 | Steps 1 and 2 as written (Windows commands from the note above): venv, pip install, `copy .env.example .env`, migrate, `seed_demo`, `seed_guidance`, staff accounts, runserver, `npm install`, `npm run dev` | Worked. Signed in as reviewer and saw both demo forms, then created a learner account and opened the practice catalog. | None needed |
+
 ## Demo script
 
 1. **US-25:** the extension extracts `test01_three_step_form.html` and sends it. Sending `test09_file_upload.html` shows which fields were left out, and sending the same form twice is refused.
