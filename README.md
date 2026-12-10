@@ -523,7 +523,7 @@ DATABASE_URL="$DATABASE_URL_UNPOOLED" .venv/bin/python manage.py migrate
 npx vercel deploy --prod
 ```
 
-Staff accounts on the live site are created the same way as locally, with `manage.py shell` against `DATABASE_URL_UNPOOLED`. Ask the project owner for the live reviewer and instructor sign-ins; they are not the local `change-me-123` passwords.
+Staff accounts on the live site are created the same way as locally, with `manage.py shell` against `DATABASE_URL_UNPOOLED`. The live site uses the same demo accounts as a local setup (see [Demo accounts](#demo-accounts)).
 
 ## Getting started
 
@@ -540,10 +540,14 @@ cp .env.example .env                       # optional local settings, see Config
 .venv/bin/python manage.py seed_guidance   # hints, translations and a checklist for them
 .venv/bin/python manage.py shell -c "
 from django.contrib.auth.models import Group, User
-for name, role, first in [('reviewer', 'FORM_REVIEWER', 'Rita'), ('instructor', 'INSTRUCTOR', 'Ines')]:
+for name, role, first, password in [
+    ('reviewer', 'FORM_REVIEWER', 'Reviewer', 'abc@123'),
+    ('instructor', 'INSTRUCTOR', 'Instructor', 'instructor'),
+    ('practicer', 'LEARNER', 'Alex', 'abc@1234'),
+]:
     user, _ = User.objects.get_or_create(username=name, defaults={'first_name': first})
-    user.set_password('change-me-123')
-    user.is_staff = True
+    user.set_password(password)
+    user.is_staff = role != 'LEARNER'
     user.save()
     user.groups.set([Group.objects.get_or_create(name=role)[0]])
 "
@@ -570,9 +574,12 @@ npm run dev
 
 | Role | How to sign in | Lands on |
 | --- | --- | --- |
-| Learner | **Create account**: choose a username, a display name and a password (8 or more characters, not only numbers) | Practice forms |
-| Form Reviewer | **Sign in**: `reviewer` / `change-me-123` | Form review dashboard (also `/admin/`) |
-| Instructor | **Sign in**: `instructor` / `change-me-123`, or **Request an instructor account** (`/#/instructor-signup`) and approve it as the reviewer under **Instructors** | Assistance requests |
+| Form Reviewer | **Sign in**: `reviewer` / `abc@123` | Form review dashboard (also `/admin/`) |
+| Instructor | **Sign in**: `instructor` / `instructor`, or **Request an instructor account** (`/#/instructor-signup`) and approve it as the reviewer under **Instructors** | Assistance requests |
+| Learner (demo) | **Sign in**: `practicer` / `abc@1234` | Practice forms |
+| Learner (new) | **Create account**: choose a username, a display name and a password (8 or more characters, not only numbers) | Practice forms |
+
+These demo accounts work both locally (created by the command above) and on the [live site](https://practicemode-amber.vercel.app/). They are for demonstration only and hold no real data.
 
 Change a password with `.venv/bin/python manage.py changepassword reviewer`. Use a private window for the learner so the two sessions stay separate. Learner passwords cannot be recovered without an email address; an administrator can set a new one with `changepassword`.
 
